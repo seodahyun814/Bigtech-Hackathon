@@ -1,0 +1,12 @@
+const fs=require('fs');
+let p='static/js/result.js',s=fs.readFileSync(p,'utf8');
+s=s.replace("const saved=sessionStorage",`function makeDraft(payload, files, checked){const val=v=>typeof v==='string'&&v.trim()?v.trim():'[직접 입력해 주세요]';return ['피해 경위\\n'+val(payload.description),'거래 일시 및 금액\\n'+val(payload.incident_date)+' / '+(Number.isFinite(payload.amount)?payload.amount.toLocaleString('ko-KR')+'원':'[직접 입력해 주세요]')+' (시간: [직접 입력해 주세요])','상대방 정보\\n'+val(payload.counterparty_info),'송금 방식\\n[직접 입력해 주세요]','대화 내용\\n'+val(payload.chat_history),'입금 이후 상황\\n[피해 경위를 참고하여 직접 입력해 주세요]','확보 증거\\n'+(checked.length?checked.join('\\n'):'[직접 확인 후 입력해 주세요]')].join('\\n\\n')}\nconst saved=sessionStorage`);
+s=s.replace("bar.append(fill);const checks", "bar.append(fill);const count=el('p','disclaimer');count.setAttribute('aria-live','polite');const checks");
+s=s.replace("fill.style.width=`${data.evidence.length?now.length/data.evidence.length*100:0}%`", "const percent=data.evidence.length?Math.round(now.length/data.evidence.length*100):0;fill.style.width=`${percent}%`;count.textContent=`${now.length} / ${data.evidence.length}개 확보 (${percent}%)`");
+s=s.replace("evidence.append(bar,checks)","evidence.append(count,bar,checks)");
+s=s.replace("fill.style.width=`${data.evidence.length?checked.length/data.evidence.length*100:0}%`;const guide", "const initialCount=[...checks.querySelectorAll('input:checked')].length;const initialPercent=data.evidence.length?Math.round(initialCount/data.evidence.length*100):0;fill.style.width=`${initialPercent}%`;count.textContent=`${initialCount} / ${data.evidence.length}개 확보 (${initialPercent}%)`;const guide");
+s=s.replace("ta.value=data.statement", "ta.value=makeDraft(payload,files,[...checks.querySelectorAll('input:checked')].map(x=>x.value))");
+s=s.replace("const guide=card('대응 가이드');", "const guide=card('대응 가이드');guide.append(el('p','notice','지급정지 및 피해구제 절차는 사건 유형에 따라 적용 여부가 다를 수 있습니다. 송금한 금융기관에 적용 가능 여부와 절차를 문의해 주세요.'));");
+fs.writeFileSync(p,s);
+p='static/js/mock-data.js';s=fs.readFileSync(p,'utf8').replace('송금한 금융기관 고객센터에 연락해 지급정지 가능 여부를 확인하세요.','송금한 금융기관에 지급정지 및 피해구제 절차의 적용 가능 여부를 문의하세요.');fs.writeFileSync(p,s);
+p='static/js/input.js';s=fs.readFileSync(p,'utf8').replace("sessionStorage.setItem('fraud_case'", "sessionStorage.removeItem('fraud_evidence');sessionStorage.setItem('fraud_case'");fs.writeFileSync(p,s);

@@ -1,0 +1,13 @@
+const fs=require('fs');
+let p='static/js/result.js',s=fs.readFileSync(p,'utf8');
+s=s.replace('suspicious:a.map(String)',"suspicious:a.filter(x=>typeof x==='string'||(x&&typeof x==='object')).map(x=>typeof x==='string'?{title:x,explanation:'관련 대화나 거래 기록을 확인해 주세요.'}:{title:typeof x.title==='string'?x.title:'확인할 정황',explanation:typeof x.explanation==='string'?x.explanation:'관련 자료를 확인해 주세요.'})");
+s=s.replace("const {payload,result,files=[]}=JSON.parse(saved)","const {payload:storedPayload,result,files=[]}=JSON.parse(saved),payload=storedPayload&&typeof storedPayload==='object'?storedPayload:{}");
+s=s.replace("(data.suspicious.length?data.suspicious:['확인된 의심 정황이 없습니다.']).forEach(x=>pills.append(el('span','pill',x)))", "(data.suspicious.length?data.suspicious:[{title:'확인된 의심 정황이 없습니다.',explanation:'입력 내용을 확인해 주세요.'}]).forEach(x=>{const item=el('div','guide');item.append(el('strong','',x.title),el('p','',x.explanation));pills.append(item)})");
+s=s.replace("count.textContent=`${now.length} / ${data.evidence.length}개 확보 (${percent}%)`", "count.textContent=`${now.length} / ${data.evidence.length}개 확보 (${percent}%)`;const marker='확보 증거\\n';const pos=ta.value.lastIndexOf(marker);if(pos>=0)ta.value=ta.value.slice(0,pos+marker.length)+(now.length?now.join('\\n'):'[직접 확인 후 입력해 주세요]')");
+s=s.replace("`${Number(payload.amount).toLocaleString('ko-KR')}원`", "Number.isFinite(payload.amount)?`${payload.amount.toLocaleString('ko-KR')}원`:'확인되지 않음'");
+s=s.replace("const {payload:storedPayload,result,files=[]}=JSON.parse(saved)","const {payload:storedPayload,result,files=[]}=JSON.parse(saved)");
+fs.writeFileSync(p,s);
+p='static/js/mock-data.js';s=fs.readFileSync(p,'utf8');
+s=s.replace('suspicious_factors:["안전결제 대신 계좌 선입금을 반복 요청", "입금 확인 후 판매자 계정의 응답이 중단됨", "게시글에 비해 현저히 낮은 가격을 제시"]','suspicious_factors:[{title:"안전결제 거부",explanation:"판매자가 안전결제 대신 계좌이체를 요청한 내용이 입력되었습니다. 대화 원문을 확인해 주세요."},{title:"입금 후 연락 두절",explanation:"송금 이후 판매자의 추가 응답이 없었다는 내용이 입력되었습니다. 대화 내역을 확인해 주세요."},{title:"가격 확인 필요",explanation:"낮은 가격인지 판단하려면 게시글 가격과 시세 비교 자료가 필요합니다."}]');
+const a=s.indexOf('response_guide:['),b=s.indexOf('],statement_draft:',a);s=s.slice(0,a)+`response_guide:[{step:1,title:"금융기관에 즉시 문의하세요",description:"송금한 금융기관에 지급정지 및 피해구제 절차의 적용 가능 여부를 문의하세요.",source:"AI 생성"},{step:2,title:"거래 증거를 보관하세요",description:"대화, 게시글, 이체확인증을 삭제하지 말고 보관하세요.",source:"AI 생성"},{step:3,title:"신고 절차를 확인하세요",description:"경찰청 사이버범죄 신고시스템에서 신고 절차를 확인하세요.",source:"AI 생성",source_url:"https://ecrm.police.go.kr"}`+s.slice(b);
+fs.writeFileSync(p,s);
