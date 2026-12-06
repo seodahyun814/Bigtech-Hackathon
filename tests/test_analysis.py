@@ -1,0 +1,158 @@
+"""API 테스트. LLM 호출 없이 실행된다(LLM_MODE=off, LLM 경로는 가짜 응답으로 대체).
+
+실행(레포 루트):  python -m pytest -q
+"""
+import os
+
+os.environ["LLM_MODE"] = "off"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from backend.main import app  # noqa: E402
+from backend.schemas.analysis import LLMAnalysis, LLMExtracted, LLMExtraStep, SuspiciousFactor  # noqa: E402
+from backend.services import llm  # noqa: E402
+
+client = TestClient(app)
+
+SAMPLE = {
+    "fraud_type": "중고거래 사기",
+    "incident_date": "2026-12-05",
+    "amount": 150000,
+    "counterparty_info": "판매자 계정: good-deal24 / 연락처: 010-1234-5678 / 계좌: 국민 123456-01-234567",
+    "description": "가상마켓에서 판매자가 안전결제가 안 된다며 계좌이체를 요청했습니다. 150,000원을 입금한 뒤 답장이 끊겼습니다.",
+    "chat_history": "판매자: 지금 입금하시면 바로 보내드려요.\n나: 150,000원 입금했습니다.\n판매자: (이후 답장 없음)",
+}
+
+FRONT_KEYS = {
+    "summary", "suspicious_factors", "extracted_information", "missing_information",
+    "evidence_checklist", "response_guide", "statement_draft",
+}
+
+
+def test_health():
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json()["status"] == "ok"
+
+
+@pytest.mark.parametrize("path", ["/", "/input", "/result", "/js/api.js", "/css/base.css"])
+def test_pages_served(path):
+    assert client.get(path).status_code == 200
+
+
+def test_analyze_normal_case():
+    r = client.post("/api/analyze", json=SAMPLE)
+    assert r.status_code == 200
+    data = r.json()
+    assert FRONT_KEYS <= data.keys()
+    assert data["analysis_mode"] == "rule_based"
+
+    titles = {f["title"] for f in data["suspicious_factors"]}
+    assert {"안전결제 대신 계좌이체 요구", "선입금 요구", "입금 후 연락 두절"} <= titles
+    for f in data["suspicious_factors"]:
+        assert f["explanation"]
+
+    info = data["extracted_information"]
+    assert info["amount"] == 150000
+    assert info["transaction_date"] == "2026-12-05"
+    assert info["transaction_method"] == "계좌이체"
+    assert info["account_number"] == "123456-01-234567"
+    assert info["contact"] == "010-1234-5678"
+    assert info["counterparty_name"] == "good-deal24"
+    assert info["platform"] == "가상마켓"
+
+    guides = data["response_guide"]
+    assert [g["step"] for g in guides] == list(range(1, len(guides) + 1))
+    assert all({"step", "title", "description", "source"} <= g.keys() for g in guides)
+    assert any(g["source"] != "AI 생성" for g in guides)
+
+    assert "150,000원" in data["statement_draft"]
+    assert data["evidence_checklist"]
+
+
+def test_analyze_sparse_case_marks_missing_and_nulls():
+    r = client.post("/api/analyze", json={"fraud_type": "중고거래 사기", "description": "물건을 못 받았어요"})
+    assert r.status_code == 200
+    data = r.json()
+    info = data["extracted_information"]
+    assert info["amount"] is None and info["account_number"] is None and info["contact"] is None
+    missing = data["missing_information"]
+    for item in ("거래일", "거래 금액", "상대방 정보(계정명·연락처)", "상대방과의 대화 내용"):
+        assert item in missing
+    assert "[직접 입력해 주세요]" in data["statement_draft"]
+
+
+def test_missing_description_returns_error_format():
+    r = client.post("/api/analyze", json={**SAMPLE, "description": "   "})
+    assert r.status_code == 422
+    err = r.json()["error"]
+    assert err["code"] == "INVALID_INPUT" and "피해 내용" in err["message"]
+
+
+def test_invalid_amount():
+    r = client.post("/api/analyze", json={**SAMPLE, "amount": -5})
+    assert r.status_code == 422 and "거래 금액" in r.json()["error"]["message"]
+
+
+def test_unsupported_fraud_type():
+    r = client.post("/api/analyze", json={**SAMPLE, "fraud_type": "전세사기"})
+    assert r.status_code == 400
+    assert r.json()["error"]["code"] == "UNSUPPORTED_FRAUD_TYPE"
+
+
+def test_fraud_type_code_alias():
+    assert client.post("/api/analyze", json={**SAMPLE, "fraud_type": "used_goods"}).status_code == 200
+
+
+def test_guides_endpoint():
+    r = client.get("/api/guides", params={"fraud_type": "used_goods"})
+    assert r.status_code == 200 and len(r.json()) >= 3
+    assert client.get("/api/guides", params={"fraud_type": "jeonse"}).status_code == 400
+
+
+# ---- LLM 경로 (실제 API 호출 없이 가짜 응답) ----
+
+def _fake_llm_result(account="999999-99-999999"):
+    return LLMAnalysis(
+        summary="안전결제 대신 계좌이체로 15만원을 보낸 뒤 연락이 끊긴 상황입니다.",
+        suspicious_factors=[SuspiciousFactor(title="선입금 요구", explanation="'지금 입금하시면' 표현")],
+        extracted_information=LLMExtracted(
+            transaction_method="계좌이체",
+            account_number=account,  # 입력에 없는 번호 → 버려져야 함
+            counterparty_name="good-deal24",
+            platform="가상마켓",
+            contact=None,
+            transaction_item=None,
+        ),
+        missing_information=["입금 시각"],
+        evidence_checklist=["이체확인증"],
+        additional_steps=[LLMExtraStep(title="플랫폼에 신고", description="가상마켓 고객센터에 계정을 신고하세요.")],
+        after_payment_situation="입금 후 판매자의 답장이 없습니다.",
+    )
+
+
+def test_llm_path_merges_and_drops_hallucinated_values(monkeypatch):
+    async def fake(_req):
+        return _fake_llm_result()
+
+    monkeypatch.setattr(llm, "is_enabled", lambda: True)
+    monkeypatch.setattr(llm, "analyze_with_llm", fake)
+    data = client.post("/api/analyze", json=SAMPLE).json()
+    assert data["analysis_mode"] == "llm"
+    # 입력에 없는 계좌번호는 버리고, 규칙 추출값(입력에 실제 있는 값)을 쓴다
+    assert data["extracted_information"]["account_number"] == "123456-01-234567"
+    assert data["extracted_information"]["contact"] == "010-1234-5678"
+    assert data["response_guide"][-1]["source"] == "AI 생성"
+    assert "입금 후 판매자의 답장이 없습니다." in data["statement_draft"]
+
+
+def test_llm_failure_falls_back_to_rule_based(monkeypatch):
+    async def boom(_req):
+        raise llm.LLMError("timeout")
+
+    monkeypatch.setattr(llm, "is_enabled", lambda: True)
+    monkeypatch.setattr(llm, "analyze_with_llm", boom)
+    r = client.post("/api/analyze", json=SAMPLE)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["analysis_mode"] == "rule_based" and data["notice"]
