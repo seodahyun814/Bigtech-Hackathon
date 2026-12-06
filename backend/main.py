@@ -9,10 +9,14 @@ import logging
 import os
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / "backend" / ".env")
+# Nonempty backend and process settings take precedence over the root .env.
+for key, value in dotenv_values(ROOT / ".env", encoding="utf-8-sig").items():
+    if value and not os.getenv(key):
+        os.environ[key] = value
 
 from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.exceptions import RequestValidationError  # noqa: E402
@@ -73,7 +77,7 @@ async def http_handler(_: Request, exc: HTTPException):
 
 @app.exception_handler(Exception)
 async def unhandled_handler(_: Request, exc: Exception):
-    log.exception("Unhandled error", exc_info=exc)
+    log.error("Unhandled error: %s", type(exc).__name__)
     return JSONResponse(
         status_code=500,
         content={"error": {"code": "SERVER_ERROR", "message": "서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."}},
@@ -104,3 +108,4 @@ app.get("/input", include_in_schema=False)(_page("input.html"))
 app.get("/result", include_in_schema=False)(_page("result.html"))
 app.mount("/css", StaticFiles(directory=STATIC / "css"), name="css")
 app.mount("/js", StaticFiles(directory=STATIC / "js"), name="js")
+app.mount("/assets", StaticFiles(directory=STATIC / "assets", check_dir=False), name="assets")

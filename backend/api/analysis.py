@@ -11,6 +11,8 @@ from backend.schemas.analysis import (
     AnalyzeResponse,
     ErrorResponse,
     GuideStep,
+    FollowupRequest,
+    FollowupResponse,
 )
 from backend.services import analyzer, guide
 
@@ -47,3 +49,16 @@ async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
 async def guides(fraud_type: str = Query("used_goods", description="중고거래 사기 | used_goods")) -> list[GuideStep]:
     code = _resolve_fraud_type(fraud_type)
     return guide.get_guides(code)
+
+
+@router.post('/followup-questions', response_model=FollowupResponse, summary='추가 확인 질문')
+async def followup_questions(req: FollowupRequest) -> FollowupResponse:
+    from backend.services.followup import generate_questions
+    _resolve_fraud_type(req.case.fraud_type)
+    return await generate_questions(req)
+
+
+@router.post("/external-verification", summary="?? ?? ?? ?? ? 2? ??")
+async def external_verification():
+    from backend.services import external_verification as service
+    return await service.run()

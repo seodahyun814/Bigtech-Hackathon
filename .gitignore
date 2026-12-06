@@ -4,3 +4,8 @@ __pycache__/
 .pytest_cache/
 backend/.env
 .env
+/Bigtech-Hackathon/
+/outputs/
+/work/
+/.python-test/
+/get-pip.py

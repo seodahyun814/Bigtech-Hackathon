@@ -52,3 +52,9 @@ tests/test_analysis.py
 ```bash
 python -m pytest -q
 ```
+
+외부 참고자료 검색은 선택 기능입니다. `backend/.env`에 `TAVILY_API_KEY`를 설정하고 결과 화면에서 실행합니다. 검색 서비스에는 사건 원문이나 개인정보 대신 중고거래 피해 대응에 관한 고정 검색어만 전송합니다. 기존 Claude 설정이 활성화되어 있으면 검색 결과 요약을 Claude에 전달해 일반 자료를 2차 비교합니다. 이 비교는 원문이나 개별 사건의 사실을 검증하지 않습니다. 키가 없으면 미실행, 검색 오류가 발생하면 실패로 표시됩니다. 검색 API 요금 및 공급자 정책은 별도로 확인하세요.
+
+키는 루트 `.env`에도 설정할 수 있습니다. 같은 항목이 두 파일에 있으면 비어 있지 않은 `backend/.env` 값이 우선합니다. 결과 화면의 AI 추가 질문은 `POST /api/followup-questions`를 통해 Claude에 사건 입력을 보내고, 이미 입력된 항목과 모름·건너뛰기 처리한 항목은 질문 후보에서 제외합니다. 답변과 사건 연결은 현재 브라우저 탭에만 저장됩니다.
+
+`POST /api/external-verification`은 `search_status`, `verification_status`, `followup_search_status`, `sources`, `findings`, `limitations`를 반환합니다. 중고거래 사기 관련성 및 공식 도메인을 확인해 검색 결과를 제한합니다. Claude가 추가 확인 주제를 선택하면 서버가 허용된 고정 검색어로 한 번 더 검색합니다. 추가 검색 자료는 Claude의 앞선 비교에 사용된 자료와 구분해 표시하며, 그 자체로 사건이나 원문을 검증하지 않습니다. 검색을 실행할 때 최대 두 번의 Tavily 호출이 발생할 수 있습니다. 기존 `/api/analyze` 응답 형식은 변경하지 않았습니다.

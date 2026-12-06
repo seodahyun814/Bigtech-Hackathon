@@ -142,8 +142,8 @@ def test_llm_path_merges_and_drops_hallucinated_values(monkeypatch):
     # 입력에 없는 계좌번호는 버리고, 규칙 추출값(입력에 실제 있는 값)을 쓴다
     assert data["extracted_information"]["account_number"] == "123456-01-234567"
     assert data["extracted_information"]["contact"] == "010-1234-5678"
-    assert data["response_guide"][-1]["source"] == "AI 생성"
-    assert "입금 후 판매자의 답장이 없습니다." in data["statement_draft"]
+    assert all(step["source"] != "AI 생성" for step in data["response_guide"])
+    assert "[사용자 진술을 참고하여 직접 입력해 주세요]" in data["statement_draft"]
 
 
 def test_llm_failure_falls_back_to_rule_based(monkeypatch):

@@ -32,9 +32,9 @@ def build_statement(
         ("피해 경위", _val(req.description)),
         ("거래 일시 및 금액", f"{date} / {amount} (시간: {BLANK})"),
         ("상대방 정보", "\n".join(counterparty_lines)),
-        ("송금 방식", info.transaction_method or f"[미입력: 직접 입력해 주세요]"),
+        ("송금 방식", info.transaction_method if info.transaction_method and info.transaction_method in " ".join(filter(None, [req.description, req.counterparty_info, req.chat_history])) else "[미입력: 직접 입력해 주세요]"),
         ("대화 내용", _val(req.chat_history)),
-        ("입금 이후 상황", after_payment or "[피해 경위를 참고하여 직접 입력해 주세요]"),
+        ("입금 이후 상황", "[사용자 진술을 참고하여 직접 입력해 주세요]"),
         ("확보 증거", "[직접 확인 후 입력해 주세요]"),
     ]
     return "\n\n".join(f"{title}\n{body}" for title, body in sections)

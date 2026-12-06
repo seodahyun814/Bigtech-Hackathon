@@ -197,7 +197,7 @@ async def analyze(req: AnalyzeRequest, fraud_type_code: str) -> AnalyzeResponse:
             if not result.evidence_checklist:
                 result.evidence_checklist = rule_result.evidence_checklist
         except llm.LLMError as e:
-            log.warning("LLM 분석 실패, 규칙 기반으로 대체: %s (%s)", e, e.__cause__)
+            log.warning("LLM 분석 실패, 규칙 기반으로 대체: %s", type(e).__name__)
             notice = "AI 분석을 일시적으로 사용할 수 없어 기본 분석 결과를 보여드립니다."
 
     extra = [(s.title, s.description) for s in result.additional_steps]

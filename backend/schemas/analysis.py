@@ -46,6 +46,24 @@ class AnalyzeRequest(BaseModel):
         return FRAUD_TYPE_ALIASES.get(self.fraud_type.strip())
 
 
+class FollowupRequest(BaseModel):
+    case: AnalyzeRequest
+    excluded: list[Literal['account', 'last_contact', 'delivery', 'refund_request']] = Field(default_factory=list)
+
+
+class FollowupSelection(BaseModel):
+    topics: list[Literal['account', 'last_contact', 'delivery', 'refund_request']]
+
+
+class FollowupQuestion(BaseModel):
+    id: Literal['account', 'last_contact', 'delivery', 'refund_request']
+    title: str
+
+
+class FollowupResponse(BaseModel):
+    questions: list[FollowupQuestion]
+
+
 class SuspiciousFactor(BaseModel):
     title: str
     explanation: str
