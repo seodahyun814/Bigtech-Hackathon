@@ -55,7 +55,7 @@ export function mountTimeline({main,payload,evidence,checked,textarea,mask,isDem
   const questions=node('section','card result-card');questions.append(node('h2','','AI 추가 확인 질문'),node('p','disclaimer','질문 요청을 누르면 입력한 사건 정보가 Claude에 전송되고 아래에 질문이 표시됩니다. AI가 답을 아는 것은 아니므로 거래 내역이나 대화를 확인해 아는 내용만 입력하고, 모르면 건너뛰세요. 저장한 답변은 사건에 사용자 진술로 연결됩니다.'));const qlist=node('div',''),request=node('button','btn btn-secondary','AI 질문 요청'),questionStatus=node('p','disclaimer','');request.type='button';questions.append(request,questionStatus,qlist);
   main.querySelector('.result-card').after(timeline);timeline.after(questions);if(isSimple)questions.hidden=true;
   let dirty=typeof state.draft==='string',updating=false;if(dirty)textarea.value=state.draft;
-  const note=node('p','disclaimer','타임라인을 변경하면 초안이 갱신됩니다. 초안을 직접 수정한 뒤에는 자동 갱신을 멈춥니다.'),refresh=node('button','btn btn-secondary','타임라인 내용으로 초안 다시 만들기');refresh.type='button';refresh.hidden=!dirty;textarea.before(note);textarea.after(refresh);
+  const note=node('p','disclaimer','증거 체크를 변경하면 초안이 갱신됩니다. 초안을 직접 수정한 뒤에는 자동 갱신을 멈춥니다.'),refresh=node('button','btn btn-secondary','입력 내용으로 초안 다시 만들기');refresh.type='button';refresh.hidden=!dirty;textarea.before(note);textarea.after(refresh);
   const field=(parent,label,value,onchange,type='text')=>{const wrap=node('label','timeline-field'),input=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.value=type==='date'||type==='time'?str(value):display(value);wrap.append(node('span','',label),input);parent.append(wrap);input.addEventListener('change',()=>onchange(input.value));};
   function renderEvents(){
     list.replaceChildren();const ordered=sortTimeline(state.events);
@@ -88,6 +88,7 @@ export function mountTimeline({main,payload,evidence,checked,textarea,mask,isDem
       const evidenceInput=label?.querySelector('input[data-evidence]');
       box.append(label,node('p','evidence-status',evidenceInput?.checked?'확보 완료':'확보 여부 확인 필요'),details);checked.append(box);
     }
+    checked.dispatchEvent(new Event('evidence-rendered'));
   }
   function renderQuestions(){
     qlist.replaceChildren();const all=Array.isArray(state.questions)?state.questions:[];
@@ -127,9 +128,14 @@ export function mountTimeline({main,payload,evidence,checked,textarea,mask,isDem
       questionStatus.textContent=state.questions.length?'필요한 질문만 표시합니다.':'추가로 제안할 질문이 없습니다.';save();renderQuestions();
     }catch(error){questionStatus.textContent=error.message||'AI 질문을 불러오지 못했습니다. 다시 시도해 주세요.'}finally{request.disabled=false}
   });
-  function generatedDraft(){const selected=collected();const lines=sortTimeline(state.events).map(e=>`• ${e.date||'날짜 미상'} ${e.time||'시간 미상'} | ${display(e.content)||'[내용 미입력]'}\n  관련 인물: ${display(e.people)||'미상'} | 출처: ${display(e.source)||'미상'} | ${e.status==='CONFIRMED'?'사용자 확인':'확인 필요'}${Object.entries(e.answer_notes||{}).map(([id,n])=>`\n  추가 답변 (사용자 진술): ${display(n.question)} — ${displayAnswer(id,n.value)}`).join('')}`);const evidenceLines=catalog.filter(ev=>selected.has(ev.name)||state.events.some(e=>e.evidence_ids.includes(ev.id))).map(ev=>`${display(ev.name)} (${selected.has(ev.name)?'확보 체크':'확보 여부 확인 필요'}) — 관련 사건: ${state.events.filter(e=>e.evidence_ids.includes(ev.id)).map(e=>display(e.content)||'내용 미입력').join(', ')||'미연결'}`);return `A. 사건 경위 (시간 미상 사건의 선후 관계 확인 필요)\n${lines.join('\n\n')||'[사건 미입력]'}\n\nB. 증거자료\n${evidenceLines.join('\n')||'[직접 확인 후 입력해 주세요]'}\n\nC. 추가 확인 답변\n${(state.questions||[]).map(q=>`${q.title}\n${state.answers[q.id]?.status==='answered'?displayAnswer(q.id,state.answers[q.id].value):state.answers[q.id]?.status==='unknown'?'모름':state.answers[q.id]?.status==='skipped'?'건너뜀':'[미입력]'}`).join('\n')||'[없음]'}\n\nD. 원래 입력 내용\n${display(payload.description)||'[미입력]'}\n\n대화 원문\n${display(payload.chat_history)||'[미입력]'}`}
+  function generatedDraft(){
+    const selected=collected(),items=catalog.filter(e=>selected.has(e.name)).map(e=>'• '+display(e.name));
+    const value=x=>display(x)||'[내용을 직접 확인해 작성해 주세요]';
+    const amount=Number.isFinite(payload.amount)?payload.amount.toLocaleString('ko-KR')+'원':'[내용을 직접 확인해 작성해 주세요]';
+    return ['경찰 공식 인터넷 사기 간이진술서 항목별 작성 준비\n경찰서 원본의 자필 작성 및 제출 안내를 확인해 주세요.','진술인 정보\n성명·생년월일·주소·연락처: [본인이 직접 작성]','상대방 정보\n'+value(payload.counterparty_info),'거래 사이트·플랫폼\n'+value(payload.platform),'1. 신고하려는 내용\n'+value(payload.description),'2. 상대방을 언제·어디에서·어떻게 알게 되었나요?\n[직접 작성]','3. 약속한 거래 내용과 상품명은 무엇인가요?\n[직접 작성]','4. 피해금액과 송금 일시·방법\n금액: '+amount+'\n거래일: '+value(payload.incident_date)+'\n송금 시간·장소·방법: [직접 작성]','5. 피해를 증명할 자료\n'+(items.join('\n')||'[자료를 확인해 작성해 주세요]'),'6. 상대방과의 연락 방법 및 대화\n'+value(payload.chat_history),'7. 약속한 물품의 배송 조건과 수령 여부\n[직접 작성]','8. 미수령 이후 연락과 반환받은 금액\n[직접 작성]','9. 상대방을 특정할 추가 정보와 증거\n[직접 작성]','10. 상대방과 친인척 관계, 처벌 의사, 다른 수사기관 신고 여부\n[사실을 확인해 직접 작성]','11. 그 밖에 수사에 참고할 사항\n[직접 작성]','작성일·작성자 서명: [본인이 직접 작성]'].join('\n\n');
+  }
   function sync(){if(dirty){refresh.hidden=false;return}updating=true;textarea.value=generatedDraft();updating=false}
   function change(render=false){save();if(render){renderEvents();renderLinks()}sync()}
-  textarea.addEventListener('input',()=>{if(!updating){dirty=true;state.draft=textarea.value;save();refresh.hidden=false}});refresh.addEventListener('click',()=>{if(!confirm('직접 수정한 진술서 내용이 현재 타임라인 내용으로 대체됩니다. 계속할까요?'))return;dirty=false;delete state.draft;save();refresh.hidden=true;sync()});
+  textarea.addEventListener('input',()=>{if(!updating){dirty=true;state.draft=textarea.value;save();refresh.hidden=false}});refresh.addEventListener('click',()=>{if(!confirm('직접 수정한 진술서 내용이 현재 입력 내용으로 대체됩니다. 계속할까요?'))return;dirty=false;delete state.draft;save();refresh.hidden=true;sync()});
   add.addEventListener('click',()=>{state.events.push(event(`user-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,'','','사용자 추가'));change(true);renderQuestions()});checked.addEventListener('change',e=>{if(e.target.dataset.evidence){renderLinks();sync()}});renderEvents();renderLinks();renderQuestions();sync();save();
 }
