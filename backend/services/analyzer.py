@@ -17,7 +17,7 @@ from backend.schemas.analysis import (
     LLMAnalysis,
     SuspiciousFactor,
 )
-from backend.services import extractor, guide, llm, report
+from backend.services import action_plan, extractor, guide, llm, report
 
 log = logging.getLogger(__name__)
 
@@ -181,7 +181,7 @@ def merge_extracted(req: AnalyzeRequest, rule: ExtractedInformation, ai: LLMAnal
         transaction_method=verified(e.transaction_method) or rule.transaction_method,
         account_number=verified(e.account_number) or rule.account_number,
         counterparty_name=verified(e.counterparty_name) or rule.counterparty_name,
-        platform=verified(e.platform) or rule.platform,
+        platform=req.platform or verified(e.platform) or rule.platform,
         contact=verified(e.contact) or rule.contact,
     )
 
@@ -207,14 +207,16 @@ async def analyze(req: AnalyzeRequest, fraud_type_code: str) -> AnalyzeResponse:
 
     extra = [(s.title, s.description) for s in result.additional_steps]
     evidence=list(dict.fromkeys(item.strip() for item in result.evidence_checklist if isinstance(item,str) and item.strip()))
+    guides = guide.with_extra_steps(fraud_type_code, extra)
     return AnalyzeResponse(
         summary=result.summary,
         suspicious_factors=result.suspicious_factors,
         extracted_information=info,
         missing_information=result.missing_information,
         evidence_checklist=evidence,
-        response_guide=guide.with_extra_steps(fraud_type_code, extra),
+        response_guide=guides,
         statement_draft=report.build_statement(req, info, result.after_payment_situation),
         analysis_mode=mode,
         notice=notice,
+        action_plan=action_plan.build_action_plan(req, info, guides),
     )

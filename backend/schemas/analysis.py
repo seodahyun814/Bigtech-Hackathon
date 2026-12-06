@@ -34,8 +34,9 @@ class AnalyzeRequest(BaseModel):
     amount: Optional[int] = Field(default=None, ge=0, le=100_000_000_000, description="거래(피해) 금액, 원")
     counterparty_info: Optional[str] = Field(default=None, max_length=1000)
     chat_history: Optional[str] = Field(default=None, max_length=20000)
+    platform: Optional[str] = Field(default=None, max_length=50, description="사용자가 입력한 거래 플랫폼")
 
-    @field_validator("description", "counterparty_info", "chat_history", mode="before")
+    @field_validator("description", "counterparty_info", "chat_history", "platform", mode="before")
     @classmethod
     def _strip(cls, v):
         return v.strip() if isinstance(v, str) else v
@@ -93,6 +94,37 @@ class GuideStep(BaseModel):
     source_url: Optional[str] = None
 
 
+class ReadinessItem(BaseModel):
+    id: str
+    label: str
+    status: Literal["ready", "missing", "prepare"] = Field(
+        description="ready: 입력에서 확인됨 / missing: 입력에 없어 확인 필요 / prepare: 피해자가 직접 챙길 서류"
+    )
+    value: Optional[str] = Field(default=None, description="확인된 값(계좌번호·연락처는 가림)")
+    how_to: str = Field(description="준비 방법 한 줄")
+
+
+class ActionItem(BaseModel):
+    when: Literal["지금 바로", "오늘 안에", "신고 후"]
+    title: str
+    detail: str = Field(description="이 사건의 금액·일시·계정 등을 넣은 구체적 안내")
+    where: str = Field(description="연락·방문할 기관이나 서비스")
+    source_url: Optional[str] = None
+
+
+class ActionPlan(BaseModel):
+    """'정리해 드려요'가 아니라 경찰 신고 접수까지 무엇이 남았는지 구체적으로 보여 준다.
+
+    공식 대응 가이드(response_guides.json)를 근거로 규칙으로 만든다. LLM이 생성하지 않는다.
+    """
+
+    headline: str
+    ready_count: int
+    input_total: int
+    readiness: list[ReadinessItem]
+    next_actions: list[ActionItem]
+
+
 class AnalyzeResponse(BaseModel):
     summary: str
     suspicious_factors: list[SuspiciousFactor]
@@ -107,6 +139,7 @@ class AnalyzeResponse(BaseModel):
     )
     notice: Optional[str] = Field(default=None, description="LLM 호출 실패 등 사용자에게 알릴 안내")
     simple_analysis: Optional[dict] = None
+    action_plan: Optional[ActionPlan] = Field(default=None, description="신고 준비 현황과 사건별 다음 행동(중고거래)")
 
 
 class ErrorBody(BaseModel):
