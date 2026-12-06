@@ -20,6 +20,10 @@ export function mountProcedures({main,checks,evidenceCard,draftCard,payload={},p
   const target=item.id==='platform'?platforms[platform.trim()]:null;if(target)article.append(link(target.label,target.url));else if(item.url)article.append(link('공식 홈페이지 또는 안내',item.url));else if(item.id==='platform')article.append(el('p','disclaimer','이용한 플랫폼의 공식 고객센터를 직접 확인하세요.'));
   const source=item.source;article.append(el('p','disclaimer',`출처: ${source.agency} · ${source.title} · ${statusLabels[source.status]}${source.checked?' · 확인일 '+source.checked:''}`));if(source.url)article.append(link('출처 자료 보기',source.url));
   if(!['lookup','thecheat','kisa'].includes(item.id)){const label=el('label','form-label','진행 상태'),select=document.createElement('select');for(const [value,name] of statuses){const option=el('option','',name);option.value=value;select.append(option)}select.value=statuses.some(([value])=>progress[item.id]===value)?progress[item.id]:'not_started';select.addEventListener('change',()=>{progress[item.id]=select.value;sessionStorage.setItem(KEY,JSON.stringify(progress))});label.append(select);article.append(label,el('p','disclaimer','준비 완료는 자료 준비 상태입니다. 실제 접수 후 직접 접수 완료로 변경하세요.'))}
+  const detail=document.createElement('details'),summary=el('summary','institution-summary'),body=el('div','institution-body');
+  const label=item.id==='financial'?'우선 진행 · 1':item.id==='police'?'우선 진행 · 2':item.id==='platform'?'추가 확인 · 3':'선택 참고';
+  const purpose=article.children[1];summary.append(el('span','badge',label),head,purpose);
+  while(article.firstChild)body.append(article.firstChild);detail.append(summary,body);article.append(detail);
   (item.group==='priority'?priority:extra).append(article);
  }
  const guide=[...main.querySelectorAll('.result-card')].find(x=>x.querySelector('h2')?.textContent==='대응 가이드');if(guide)guide.after(section);else draftCard.before(section);

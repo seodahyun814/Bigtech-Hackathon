@@ -36,9 +36,10 @@ export function mountVerification(main,raw,isMock,mask=x=>x,options={}){
     const v=normalizeVerification(value,isMock);search.replaceChildren();verification.replaceChildren();
     search.append(el('h2','','외부 참고 근거'),el('p','notice',searchText[v.search_status]),el('p','disclaimer','외부 자료는 일반적인 참고 자료이며 이 사건의 피해나 사기 사실을 입증하지 않습니다.'));
     if(v.search_status==='no_results')search.append(el('p','','검색어와 자료 범위를 확인하거나 관련 기관의 공식 안내를 직접 찾아보세요.'));
-    if(v.search_status==='not_run')search.append(el('p','','사건 원문과 개인정보를 제외한 일반 검색어를 사용합니다.'));
+    if(v.search_status==='not_run')search.append(el('p','badge','선택 기능'),el('p','',isMock?'데모 모드에서는 외부 검색과 참고 검토를 실행하지 않습니다.':'아직 검색을 실행하지 않아 Claude 참고 검토도 수행되지 않았습니다. 공식 자료 검색은 선택 사항입니다.'),el('p','disclaimer','사건 원문과 개인정보를 제외한 일반 검색어를 사용합니다.'));
+    if(v.search_status==='not_run'&&v.limitations.length)search.append(el('p','notice',v.limitations.map(mask).join(' · ')));
     if(!isMock&&['not_run','success','failed','partial','no_results'].includes(v.search_status)&&typeof options.retry==='function'){
-      const button=el('button','btn btn-secondary',v.search_status==='not_run'?'외부 검색 및 2차 비교 실행':'외부 검색 다시 시도');
+      const button=el('button','btn btn-secondary',v.search_status==='not_run'?'외부 자료 검색하기':'외부 검색 다시 시도');
       button.type='button';
       const message=el('p','disclaimer','검색 요약은 2차 비교를 위해 설정된 AI 서비스에 전송될 수 있습니다.');
       button.addEventListener('click',async()=>{button.disabled=true;message.textContent='검색 및 비교를 요청하고 있습니다.';try{render(await options.retry())}catch{message.textContent='요청하지 못했습니다. 서버 연결 상태를 확인해 주세요.';button.disabled=false}});
@@ -46,7 +47,9 @@ export function mountVerification(main,raw,isMock,mask=x=>x,options={}){
     }
     if(['success','partial'].includes(v.search_status))for(const source of v.sources){const item=el('article','guide');item.append(el('h3','',mask(source.title)),el('p','disclaimer',source.stage==='followup'?'추가 검색 자료 · Claude 검토 후 검색':'초기 검색 자료'),el('p','',`기관명: ${mask(source.publisher)||'미제공'}`),el('p','',`작성일: ${mask(source.published_at)||'미확인'}`),el('p','',`활용 목적: ${mask(source.purpose)||'미제공 · 자료 내용을 직접 확인해 주세요.'}`));const a=el('a','text-link',source.url);a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';item.append(a);search.append(item)}
     if(v.search_status==='partial'&&!v.sources.length)search.append(el('p','','표시할 수 있는 자료가 없습니다. 검색 상태와 자료 URL을 확인해 주세요.'));
-    verification.append(el('h2','','2차 검증 결과'),el('p','notice',verifyText[v.verification_status]));
+    verification.hidden=v.search_status==='not_run'&&v.verification_status==='not_run';
+    verification.append(el('h2','','2차 참고 검토 결과'),el('p','notice',verifyText[v.verification_status]));
+    if(v.verification_status==='not_run'&&v.search_status!=='not_run')verification.append(el('p','disclaimer',v.limitations.length?v.limitations.map(mask).join(' · '):'검색 결과가 없거나 Claude 설정이 없어 참고 검토를 실행하지 못했습니다.'));
     const followupText={NOT_RUN:'추가 근거 검색은 실행되지 않았습니다.',SUCCESS:'Claude가 선택한 주제로 추가 검색해 새 참고자료를 찾았습니다.',NO_RESULTS:'추가 검색을 마쳤지만 새로운 관련 자료는 찾지 못했습니다.',FAILED:'추가 검색에 실패했습니다. 기존 검색과 검토 결과는 유지됩니다.'};
     verification.append(el('p','disclaimer',followupText[v.followup_search_status]));
     if(v.followup_search_status==='SUCCESS')verification.append(el('p','disclaimer','추가 검색 자료는 Claude의 앞선 비교 이후에 검색되었으며, 그 비교에서 검토된 자료가 아닙니다.'));

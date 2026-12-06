@@ -32,7 +32,7 @@ log = logging.getLogger("fraud-assist")
 
 STATIC = ROOT / "static"
 
-app = FastAPI(title="안심정리 API", description="AI 기반 사기 피해 분석 및 대응 지원", version="0.1.0")
+app = FastAPI(title="리포트핏 API", description="AI 기반 사기 피해 분석 및 대응 지원", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,

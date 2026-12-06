@@ -18,6 +18,7 @@ export function initialTimeline(payload={}){
     for(const sentence of str(value).split(/(?<=[.!?。])\s*|\n+/).map(str).filter(Boolean)){
       for(const [id,title,re] of patterns){
         if(!re.test(sentence))continue;
+        if(id==='contact'&&/(?:끊기지|두절되지|연락(?:이|은)?\s*(?:계속|유지)|답장(?:이|은)?\s*(?:계속|오고))/.test(sentence))continue;
         let item=found.get(id);
         if(!item){item=event(`auto-${id}`,title);item.sources=[];item.excerpts=[];found.set(id,item)}
         if(!item.sources.includes(source))item.sources.push(source);
@@ -43,35 +44,75 @@ export function mountTimeline({main,payload,evidence,checked,textarea,mask}){
   state.events=state.events.map(e=>({...event(e.event_id),...e,evidence_ids:Array.isArray(e.evidence_ids)?e.evidence_ids:[]}));
   const save=()=>sessionStorage.setItem(KEY,JSON.stringify(state));
   const catalog=evidence.map((name,i)=>({id:`evidence-${i}`,name}));
-  const collected=()=>new Set([...checked.querySelectorAll('input:checked')].map(x=>x.value));
+  const collected=()=>new Set([...checked.querySelectorAll('input[data-evidence]:checked')].map(x=>x.value));
   const display=x=>mask(str(x)).replace(/(계좌(?:번호)?\s*[:：]\s*)([\d][\d -]{5,}[\d])/g,(_,prefix,value)=>prefix+value.slice(0,3)+'••••'+value.slice(-2));
   const displayAnswer=(id,value)=>id==='account'&&str(value)?str(value).slice(0,3)+'••••'+str(value).slice(-2):display(value);
   const timeline=node('section','card result-card');timeline.append(node('h2','','사건 경위 타임라인'),node('p','disclaimer','입력 자료에서 찾은 행위를 사건별로 묶은 정리 초안입니다. 내용과 근거를 확인해 수정해 주세요. 날짜 또는 시간이 미상인 사건은 표시 순서가 실제 선후 관계를 뜻하지 않습니다.'));
   const list=node('div','timeline-list'),add=node('button','btn btn-secondary','사건 추가');add.type='button';timeline.append(list,add);
-  const links=node('section','card result-card');links.append(node('h2','','증거자료와 사건 연결'),node('p','disclaimer','공통 증거자료 목록에서 각 자료가 관련된 사건을 선택하세요. 확보 여부는 아래 증거자료 체크리스트에서 관리합니다.'));const linkList=node('div','');links.append(linkList);
-  const questions=node('section','card result-card');questions.append(node('h2','','AI 추가 확인 질문'),node('p','disclaimer','질문을 요청하면 입력한 사건 정보가 Claude에 전송됩니다. 답변은 선택한 사건에 사용자 진술로 연결되며, 모르면 건너뛸 수 있습니다.'));const qlist=node('div',''),request=node('button','btn btn-secondary','AI 질문 요청'),questionStatus=node('p','disclaimer','');request.type='button';questions.append(request,questionStatus,qlist);
-  main.querySelector('.result-card').after(timeline);timeline.after(links);links.after(questions);
+  const evidenceLabels=new Map([...checked.querySelectorAll('input[data-evidence]')].map(input=>[input.value,input.closest('label')]));
+  const questions=node('section','card result-card');questions.append(node('h2','','AI 추가 확인 질문'),node('p','disclaimer','질문 요청을 누르면 입력한 사건 정보가 Claude에 전송되고 아래에 질문이 표시됩니다. AI가 답을 아는 것은 아니므로 거래 내역이나 대화를 확인해 아는 내용만 입력하고, 모르면 건너뛰세요. 저장한 답변은 사건에 사용자 진술로 연결됩니다.'));const qlist=node('div',''),request=node('button','btn btn-secondary','AI 질문 요청'),questionStatus=node('p','disclaimer','');request.type='button';questions.append(request,questionStatus,qlist);
+  main.querySelector('.result-card').after(timeline);timeline.after(questions);
   let dirty=typeof state.draft==='string',updating=false;if(dirty)textarea.value=state.draft;
   const note=node('p','disclaimer','타임라인을 변경하면 초안이 갱신됩니다. 초안을 직접 수정한 뒤에는 자동 갱신을 멈춥니다.'),refresh=node('button','btn btn-secondary','타임라인 내용으로 초안 다시 만들기');refresh.type='button';refresh.hidden=!dirty;textarea.before(note);textarea.after(refresh);
   const field=(parent,label,value,onchange,type='text')=>{const wrap=node('label','timeline-field'),input=document.createElement(type==='textarea'?'textarea':'input');if(type!=='textarea')input.type=type;input.value=type==='date'||type==='time'?str(value):display(value);wrap.append(node('span','',label),input);parent.append(wrap);input.addEventListener('change',()=>onchange(input.value));};
-  function renderEvents(){list.replaceChildren();const ordered=sortTimeline(state.events);if(!ordered.length)list.append(node('p','disclaimer','정리된 사건이 없습니다. 사건을 직접 추가해 주세요.'));for(const e of ordered){const item=node('article','timeline-item');item.append(node('div','timeline-meta',`${e.date||'날짜 미상'} · ${e.time||'시간 미상'} · ${e.status==='CONFIRMED'?'사용자 확인':'확인 필요'}`));const form=node('div','timeline-form');field(form,'사건 내용',e.content,v=>{e.content=v;change(true)},'textarea');const row=node('div','two-col');field(row,'발생 날짜',e.date,v=>{e.date=v;change(true)},'date');field(row,'발생 시간',e.time,v=>{e.time=v;change(true)},'time');form.append(row);field(form,'관련 인물',e.people,v=>{e.people=v;change()});field(form,'정보 출처',e.source,v=>{e.source=v;change()});const wrap=node('label','timeline-field'),select=document.createElement('select');wrap.append(node('span','','확인 상태'),select);for(const [value,label] of [['NEEDS_VERIFICATION','확인 필요'],['CONFIRMED','사용자 확인']]){const option=node('option','',label);option.value=value;select.append(option)}select.value=e.status==='CONFIRMED'?'CONFIRMED':'NEEDS_VERIFICATION';select.addEventListener('change',()=>{e.status=select.value;change(true)});form.append(wrap);item.append(form);for(const [id,note] of Object.entries(e.answer_notes||{})){item.append(node('p','disclaimer',`추가 답변 · 사용자 진술: ${display(note.question)} — ${displayAnswer(id,note.value)}`))}if(e.original){const details=node('details','');details.append(node('summary','','입력 근거 확인'),node('p','source-text',display(e.original)));item.append(details)}const remove=node('button','btn btn-secondary','사건 삭제');remove.type='button';remove.addEventListener('click',()=>{state.events=state.events.filter(x=>x!==e);for(const a of Object.values(state.answers))if(a.event_id===e.event_id){a.event_id='';a.status='unanswered'}change(true);renderQuestions()});item.append(remove);list.append(item)}}
-  function renderLinks(){linkList.replaceChildren();if(!catalog.length)linkList.append(node('p','disclaimer','연결할 증거자료가 없습니다.'));for(const ev of catalog){const group=node('fieldset','evidence-links');group.append(node('legend','',`${ev.name} · ${collected().has(ev.name)?'확보 체크됨':'확보 여부 확인 필요'}`));if(!state.events.length)group.append(node('p','disclaimer','먼저 사건을 추가해 주세요.'));for(const e of sortTimeline(state.events)){const label=node('label','check-item'),box=document.createElement('input');box.type='checkbox';box.checked=e.evidence_ids.includes(ev.id);box.addEventListener('change',()=>{e.evidence_ids=box.checked?[...new Set([...e.evidence_ids,ev.id])]:e.evidence_ids.filter(x=>x!==ev.id);change()});label.append(box,node('span','',`${display(e.content)||'내용 미입력'} · ${e.date||'날짜 미상'}`));group.append(label)}linkList.append(group)}}
+  function renderEvents(){
+    list.replaceChildren();const ordered=sortTimeline(state.events);
+    if(!ordered.length)list.append(node('p','disclaimer','입력에서 확인된 사건이 없습니다. 필요한 사건을 직접 추가해 주세요.'));
+    ordered.forEach((e,index)=>{
+      const item=node('article','timeline-item'),title=node('h3','timeline-title',(index+1)+'. '+(display(e.content)||'사건 내용을 입력해 주세요'));
+      const meta=node('p','timeline-meta',(e.date||'날짜 확인 필요')+' · '+(e.time||'시간 확인 필요')+' · '+(e.status==='CONFIRMED'?'사용자 확인':'사용자 진술 · 확인 필요'));
+      item.append(title,meta);
+      if(e.original)item.append(node('p','timeline-preview','입력 근거: '+display(e.original)));
+      for(const [id,note] of Object.entries(e.answer_notes||{}))item.append(node('p','disclaimer','추가 답변 · 사용자 진술: '+display(note.question)+' — '+displayAnswer(id,note.value)));
+      const details=node('details','timeline-details');details.append(node('summary','','사건 정보 수정 및 상세 보기'));const form=node('div','timeline-form');
+      field(form,'사건 내용',e.content,v=>{e.content=v;change(true)},'textarea');const row=node('div','two-col');field(row,'발생 날짜',e.date,v=>{e.date=v;change(true)},'date');field(row,'발생 시간',e.time,v=>{e.time=v;change(true)},'time');form.append(row);
+      field(form,'관련 인물',e.people,v=>{e.people=v;change()});field(form,'정보 출처',e.source,v=>{e.source=v;change()});
+      const wrap=node('label','timeline-field'),select=document.createElement('select');wrap.append(node('span','','확인 상태'),select);
+      for(const [value,label] of [['NEEDS_VERIFICATION','확인 필요'],['CONFIRMED','사용자 확인']]){const option=node('option','',label);option.value=value;select.append(option)}
+      select.value=e.status==='CONFIRMED'?'CONFIRMED':'NEEDS_VERIFICATION';select.addEventListener('change',()=>{e.status=select.value;change(true)});form.append(wrap);details.append(form);
+      const remove=node('button','btn btn-secondary','사건 삭제');remove.type='button';remove.addEventListener('click',()=>{state.events=state.events.filter(x=>x!==e);for(const a of Object.values(state.answers))if(a.event_id===e.event_id){a.event_id='';a.status='unanswered'}change(true);renderQuestions()});details.append(remove);item.append(details);list.append(item);
+    });
+  }
+  function renderLinks(){
+    const opened=new Set([...checked.querySelectorAll('details[open]')].map(d=>d.dataset.id));checked.replaceChildren();
+    if(!catalog.length){checked.append(node('p','disclaimer','관리할 증거자료가 없습니다.'));return}
+    for(const ev of catalog){
+      const box=node('div','evidence-card'),label=evidenceLabels.get(ev.name),details=node('details','evidence-event-details');details.dataset.id=ev.id;details.open=opened.has(ev.id);
+      const selected=()=>state.events.filter(e=>e.evidence_ids.includes(ev.id)).map(e=>display(e.content)||'사건 내용 확인 필요');
+      const summary=node('summary','',selected().length?'관련 사건: '+selected().join(' · '):'관련 사건 연결하기');details.append(summary);
+      if(!state.events.length)details.append(node('p','disclaimer','사건을 먼저 추가해 주세요.'));
+      for(const e of sortTimeline(state.events)){const option=node('label','check-item'),cb=document.createElement('input');cb.type='checkbox';cb.checked=e.evidence_ids.includes(ev.id);
+        cb.addEventListener('change',()=>{e.evidence_ids=cb.checked?[...new Set([...e.evidence_ids,ev.id])]:e.evidence_ids.filter(x=>x!==ev.id);summary.textContent=selected().length?'관련 사건: '+selected().join(' · '):'관련 사건 연결하기';change()});option.append(cb,node('span','',display(e.content)||'사건 내용 확인 필요'));details.append(option)}
+      const evidenceInput=label?.querySelector('input[data-evidence]');
+      box.append(label,node('p','evidence-status',evidenceInput?.checked?'확보 완료':'확보 여부 확인 필요'),details);checked.append(box);
+    }
+  }
   function renderQuestions(){
-    qlist.replaceChildren();
-    for(const q of Array.isArray(state.questions)?state.questions:[]){
-      const current=state.answers[q.id]||{},box=node('div','guide'),label=node('label','form-label',q.title),input=document.createElement(q.id==='account'?'input':'textarea');
-      if(q.id==='account'){input.type='password';input.autocomplete='off'}
-      input.value=current.value||'';input.placeholder='알고 있는 내용만 입력해 주세요';label.append(input);
-      const targetLabel=node('label','timeline-field'),select=document.createElement('select');targetLabel.append(node('span','','관련 사건'),select);
-      const empty=node('option','','연결할 사건 선택');empty.value='';select.append(empty);
-      for(const e of state.events){const opt=node('option','',display(e.content)||'내용 미입력');opt.value=e.event_id;select.append(opt)}select.value=current.event_id||'';
-      const saveButton=node('button','btn btn-secondary','답변 저장'),unknown=node('button','btn btn-secondary','모름'),skip=node('button','btn btn-secondary','건너뛰기'),status=node('p','disclaimer',current.status==='unknown'?'모름':current.status==='skipped'?'건너뜀':current.status==='answered'?'답변 저장됨':'');
+    qlist.replaceChildren();const all=Array.isArray(state.questions)?state.questions:[];
+    const finished=all.filter(q=>['answered','unknown','skipped'].includes(state.answers[q.id]?.status));
+    const pending=all.filter(q=>!['answered','unknown','skipped'].includes(state.answers[q.id]?.status));
+    const purposes={account:'송금 사실을 확인하고 상대방을 특정하는 데 도움이 됩니다.',last_contact:'마지막 연락 시점과 이후 경위를 정리하는 데 도움이 됩니다.',delivery:'물품 수령 여부와 상태를 구분하는 데 도움이 됩니다.',refund_request:'이후 요청과 대응 경위를 정리하는 데 도움이 됩니다.'};
+    const targets={account:['auto-payment'],last_contact:['auto-contact'],delivery:['auto-delivery','auto-mismatch'],refund_request:['auto-refund_request']};
+    function questionCard(q){
+      const current=state.answers[q.id]||{},box=node('div','guide question-card'),label=node('label','form-label',q.title),input=document.createElement(q.id==='account'?'input':'textarea');
+      if(q.id==='account'){input.type='password';input.autocomplete='off'}input.value=current.value||'';input.placeholder='알고 있는 내용만 입력해 주세요';
+      label.append(input);box.append(node('p','disclaimer',purposes[q.id]||'신고 준비에 필요한 내용을 확인합니다.'),label);
+      const targetLabel=node('label','timeline-field'),select=document.createElement('select');targetLabel.append(node('span','','연결할 사건'),select);
+      const empty=node('option','','선택하지 않음');empty.value='';select.append(empty);
+      for(const e of state.events){const opt=node('option','',display(e.content)||'사건 내용 확인 필요');opt.value=e.event_id;select.append(opt)}
+      const inferred=(targets[q.id]||[]).map(id=>state.events.find(e=>e.event_id===id)).find(Boolean);
+      select.value=current.event_id||(inferred?.event_id||'');
+      box.append(node('p','disclaimer',inferred?'관련 사건을 자동 선택했습니다. 필요하면 변경할 수 있습니다.':'관련 사건이 불분명하면 직접 선택해 주세요.'),targetLabel);
+      const saveButton=node('button','btn btn-primary','답변 저장'),unknown=node('button','btn btn-secondary','모름'),skip=node('button','btn btn-secondary','건너뛰기'),status=node('p','disclaimer','');
       for(const b of [saveButton,unknown,skip])b.type='button';
       const detach=()=>{for(const e of state.events)if(e.answer_notes)delete e.answer_notes[q.id]};
-      saveButton.addEventListener('click',()=>{const value=input.value.trim();if(!value||!select.value){status.textContent='답변과 관련 사건을 선택해 주세요.';return}const target=state.events.find(e=>e.event_id===select.value);if(!target){status.textContent='관련 사건을 다시 선택해 주세요.';return}detach();target.answer_notes=target.answer_notes||{};target.answer_notes[q.id]={question:q.title,value};state.answers[q.id]={status:'answered',value,event_id:target.event_id};status.textContent='사용자 진술로 사건에 연결했습니다.';change(true)});
-      for(const [button,value,labelText] of [[unknown,'unknown','모름'],[skip,'skipped','건너뜀']])button.addEventListener('click',()=>{detach();state.answers[q.id]={status:value,value:''};input.value='';select.value='';status.textContent=labelText;change(true)});
-      box.append(label,targetLabel,saveButton,unknown,skip,status);qlist.append(box);
+      saveButton.addEventListener('click',()=>{const value=input.value.trim();if(!value||!select.value){status.textContent='답변과 관련 사건을 선택해 주세요.';return}const target=state.events.find(e=>e.event_id===select.value);if(!target){status.textContent='관련 사건을 다시 선택해 주세요.';return}detach();target.answer_notes=target.answer_notes||{};target.answer_notes[q.id]={question:q.title,value};state.answers[q.id]={status:'answered',value,event_id:target.event_id};change(true);renderQuestions()});
+      for(const [button,value] of [[unknown,'unknown'],[skip,'skipped']])button.addEventListener('click',()=>{detach();state.answers[q.id]={status:value,value:''};change(true);renderQuestions()});
+      box.append(saveButton,unknown,skip,status);return box;
     }
+    if(pending.length){qlist.append(node('p','disclaimer','남은 질문 '+pending.length+'개'),questionCard(pending[0]))}
+    else if(all.length)qlist.append(node('p','disclaimer','모든 질문을 확인했습니다.'));
+    if(finished.length){const done=node('details','question-completed');done.append(node('summary','','완료한 질문 '+finished.length+'개 보기'));for(const q of finished){const item=node('details','question-completed-item'),a=state.answers[q.id],stateLabel=a.status==='answered'?'답변 저장됨':a.status==='unknown'?'모름':'건너뜀';item.append(node('summary','',q.title+' · '+stateLabel),questionCard(q));done.append(item)}qlist.append(done)}
   }
   request.addEventListener('click',async()=>{
     if(USE_MOCK){questionStatus.textContent='데모 모드에서는 AI 질문을 실행하지 않습니다.';return}
@@ -87,5 +128,5 @@ export function mountTimeline({main,payload,evidence,checked,textarea,mask}){
   function sync(){if(dirty){refresh.hidden=false;return}updating=true;textarea.value=generatedDraft();updating=false}
   function change(render=false){save();if(render){renderEvents();renderLinks()}sync()}
   textarea.addEventListener('input',()=>{if(!updating){dirty=true;state.draft=textarea.value;save();refresh.hidden=false}});refresh.addEventListener('click',()=>{if(!confirm('직접 수정한 진술서 내용이 현재 타임라인 내용으로 대체됩니다. 계속할까요?'))return;dirty=false;delete state.draft;save();refresh.hidden=true;sync()});
-  add.addEventListener('click',()=>{state.events.push(event(`user-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,'','','사용자 추가'));change(true);renderQuestions()});checked.addEventListener('change',()=>{renderLinks();sync()});renderEvents();renderLinks();renderQuestions();sync();save();
+  add.addEventListener('click',()=>{state.events.push(event(`user-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,'','','사용자 추가'));change(true);renderQuestions()});checked.addEventListener('change',e=>{if(e.target.dataset.evidence){renderLinks();sync()}});renderEvents();renderLinks();renderQuestions();sync();save();
 }

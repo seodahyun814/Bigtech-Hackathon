@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
+from pydantic import BaseModel
+from typing import Literal
 
 from backend.schemas.analysis import (
     FRAUD_TYPE_ALIASES,
@@ -17,6 +20,25 @@ from backend.schemas.analysis import (
 from backend.services import analyzer, guide
 
 router = APIRouter(prefix="/api", tags=["analysis"])
+
+
+class ExportRequest(BaseModel):
+    kind: Literal['report', 'statement', 'evidence']
+    data: dict
+
+
+@router.post('/export-pdf', summary='신고 준비 자료 PDF 생성')
+async def export_pdf(req: ExportRequest):
+    from backend.services.export_pdf import make_pdf
+    try:
+        content = make_pdf(req.kind, req.data)
+    except ModuleNotFoundError as exc:
+        if (exc.name or '').split('.')[0] == 'reportlab':
+            raise HTTPException(503, detail={'code':'PDF_DEPENDENCY_MISSING','message':'서버의 PDF 생성 라이브러리가 설치되지 않았습니다. 의존성을 설치한 뒤 서버를 재시작해 주세요.'}) from exc
+        raise
+    except FileNotFoundError as exc:
+        raise HTTPException(503, detail={'code':'PDF_FONT_MISSING','message':'PDF 한글 글꼴 파일을 찾을 수 없습니다. 서버에 글꼴 파일이 있는지 확인해 주세요.'}) from exc
+    return Response(content, media_type='application/pdf', headers={'Content-Disposition': f'attachment; filename="{req.kind}.pdf"', 'Cache-Control': 'no-store'})
 
 
 def _resolve_fraud_type(value: str) -> str:
