@@ -29,6 +29,15 @@ export function normalizeVerification(raw,isMock=false){
 }
 const searchText={not_run:'외부 자료 검색이 실행되지 않았습니다.',success:'외부 자료 검색을 완료했습니다.',partial:'외부 자료 검색이 부분적으로 완료됐습니다. 누락되거나 확인되지 않은 자료가 있을 수 있습니다.',no_results:'검색은 완료됐지만 관련 자료를 찾지 못했습니다.',failed:'외부 자료 검색에 실패했습니다. 연결 상태를 확인하고 다시 시도해 주세요.'};
 const verifyText={not_run:'2차 검증이 실행되지 않았습니다.',success:'2차 검증이 완료됐습니다. 사건 사실이나 사기 여부가 확정된 것은 아닙니다.',partial:'2차 검증이 부분적으로 완료됐습니다. 확인되지 않은 사항이 남아 있습니다.',failed:'2차 검증에 실패했습니다. 관련 자료를 직접 확인해 주세요.'};
+export function mountSimpleSources(main,raw){
+  const data=raw&&typeof raw==='object'?raw:{},section=el('section','card result-card verification');
+  section.append(el('h2','','외부 참고 자료'));
+  const message={not_run:'외부 검색이 설정되지 않아 실행되지 않았습니다.',failed:'외부 자료 검색에 실패했습니다.',no_results:'관련 근거를 확인하지 못했습니다.',success:'검색된 공식 기관 자료입니다. 원문과 적용 여부를 직접 확인해 주세요.'};
+  section.append(el('p','disclaimer',message[data.status]||message.not_run));
+  if(data.status==='success')for(const source of arr(data.sources).slice(0,3)){const url=safeUrl(source.url);if(!url||!str(source.title))continue;const p=el('p',''),a=el('a','text-link',str(source.title));a.href=url;a.target='_blank';a.rel='noopener noreferrer';p.append(a,document.createTextNode(` · ${str(source.publisher)||'기관 확인 필요'}${str(source.published_at)?' · '+str(source.published_at):''}`));section.append(p)}
+  section.append(el('p','disclaimer','검색 결과는 개별 사건의 사실이나 법적 판단을 입증하지 않습니다.'));
+  const target=[...main.querySelectorAll('.result-card')].find(x=>x.querySelector('h2')?.textContent==='의심 정황');if(target)target.after(section);else main.append(section);
+}
 export function mountVerification(main,raw,isMock,mask=x=>x,options={}){
   const search=el('section','card result-card verification'),verification=el('section','card result-card verification');
   const suspicious=[...main.querySelectorAll('.result-card')].find(x=>x.querySelector('h2')?.textContent==='의심 정황');if(suspicious){suspicious.after(search);search.after(verification)}else{main.prepend(verification);main.prepend(search)}
@@ -49,7 +58,7 @@ export function mountVerification(main,raw,isMock,mask=x=>x,options={}){
     if(v.search_status==='partial'&&!v.sources.length)search.append(el('p','','표시할 수 있는 자료가 없습니다. 검색 상태와 자료 URL을 확인해 주세요.'));
     verification.hidden=v.search_status==='not_run'&&v.verification_status==='not_run';
     verification.append(el('h2','','2차 참고 검토 결과'),el('p','notice',verifyText[v.verification_status]));
-    if(v.verification_status==='not_run'&&v.search_status!=='not_run')verification.append(el('p','disclaimer',v.limitations.length?v.limitations.map(mask).join(' · '):'검색 결과가 없거나 Claude 설정이 없어 참고 검토를 실행하지 못했습니다.'));
+    if(v.verification_status==='not_run'&&v.search_status!=='not_run')verification.append(el('p','disclaimer',v.limitations.length?v.limitations.map(mask).join(' · '):v.search_status==='failed'?'외부 검색이 실패해 참고 검토를 실행하지 못했습니다.':v.search_status==='no_results'?'검색된 자료가 없어 참고 검토를 실행하지 못했습니다.':'Claude 설정 또는 검색 결과를 확인해 주세요.'));
     const followupText={NOT_RUN:'추가 근거 검색은 실행되지 않았습니다.',SUCCESS:'Claude가 선택한 주제로 추가 검색해 새 참고자료를 찾았습니다.',NO_RESULTS:'추가 검색을 마쳤지만 새로운 관련 자료는 찾지 못했습니다.',FAILED:'추가 검색에 실패했습니다. 기존 검색과 검토 결과는 유지됩니다.'};
     verification.append(el('p','disclaimer',followupText[v.followup_search_status]));
     if(v.followup_search_status==='SUCCESS')verification.append(el('p','disclaimer','추가 검색 자료는 Claude의 앞선 비교 이후에 검색되었으며, 그 비교에서 검토된 자료가 아닙니다.'));

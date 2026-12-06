@@ -18,9 +18,13 @@ FRAUD_TYPE_ALIASES: dict[str, str] = {
     "전세사기": "jeonse",
     "전세 사기": "jeonse",
     "jeonse": "jeonse",
+    "취업사기": "employment", "employment": "employment",
+    "투자사기": "investment", "investment": "investment",
+    "로맨스스캠": "romance", "romance": "romance",
+    "대출사기": "loan", "loan": "loan",
 }
-SUPPORTED_FRAUD_TYPES = {"used_goods"}
-FRAUD_TYPE_LABELS = {"used_goods": "중고거래 사기", "jeonse": "전세사기"}
+SUPPORTED_FRAUD_TYPES = {"used_goods", "jeonse", "employment", "investment", "romance", "loan"}
+FRAUD_TYPE_LABELS = {"used_goods": "중고거래 사기", "jeonse": "전세사기", "employment":"취업사기", "investment":"투자사기", "romance":"로맨스스캠", "loan":"대출사기"}
 
 
 class AnalyzeRequest(BaseModel):
@@ -98,10 +102,11 @@ class AnalyzeResponse(BaseModel):
     response_guide: list[GuideStep]
     statement_draft: str
     disclaimer: str = "AI 분석 결과는 참고용이며 사기 여부를 확정하지 않습니다."
-    analysis_mode: Literal["llm", "rule_based"] = Field(
+    analysis_mode: Literal["llm", "rule_based", "simple"] = Field(
         description="llm: LLM 분석 / rule_based: 규칙 기반 분석(LLM 미설정 또는 호출 실패 시)"
     )
     notice: Optional[str] = Field(default=None, description="LLM 호출 실패 등 사용자에게 알릴 안내")
+    simple_analysis: Optional[dict] = None
 
 
 class ErrorBody(BaseModel):

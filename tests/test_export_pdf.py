@@ -84,3 +84,49 @@ def test_long_timeline_and_evidence_can_span_pages(export_data):
         response=client.post('/api/export-pdf',json={'kind':kind,'data':export_data})
         assert response.status_code==200
         assert len(PdfReader(BytesIO(response.content)).pages)>1
+
+
+@pytest.mark.parametrize('kind', ['report','statement','evidence'])
+def test_sparse_case_does_not_invent_person_or_evidence(kind):
+    data={'payload':{'fraud_type':'중고거래 사기','amount':100000,'incident_date':'2026-12-01'},
+          'events':[{'event_id':'auto-payment','date':'2026-12-01','time':'14:30','content':'송금','evidence_ids':[]}],
+          'result':{},'statement':'2026년 12월 1일 14시 30분에 100,000원을 송금했습니다.','evidence':[]}
+    response=client.post('/api/export-pdf',json={'kind':kind,'data':data})
+    assert response.status_code==200
+    text='\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
+    assert '미입력' not in text and '미상' not in text and '미연결' not in text
+    assert '상대방 정보' not in text and '이체확인증' not in text
+    if kind=='evidence': assert '0 / 0개 확보' in text and '등록된 증거자료가 없습니다' in text
+
+
+def test_report_groups_institutions_and_preserves_statuses(export_data):
+    export_data['procedures']=[
+        {'title':'송금 금융기관','group':'priority','status':'준비 중','steps':['은행에 문의']},
+        {'title':'한국소비자원 · 1372','group':'additional','status':'준비 완료','steps':['거래 유형 확인']},
+    ]
+    response=client.post('/api/export-pdf',json={'kind':'report','data':export_data})
+    assert response.status_code==200
+    text='\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
+    assert '우선 진행 기관' in text and '추가 참고 기관' in text
+    assert '한국소비자원 (1372)' in text and '준비 중' in text and '준비 완료' in text
+    assert '기관 · 준비 중' not in text
+
+
+@pytest.mark.parametrize('kind', ['report','statement','evidence'])
+def test_demo_pdf_is_explicit_and_type_is_preserved(kind, export_data):
+    export_data['is_demo']=True
+    export_data['payload']['fraud_type']='전세사기'
+    export_data['procedures']=[]
+    response=client.post('/api/export-pdf',json={'kind':kind,'data':export_data})
+    assert response.status_code==200
+    text='\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
+    assert '가상 체험 예시' in text and '전세사기' in text
+    assert '05  기관별 대응 절차' not in text
+
+@pytest.mark.parametrize('kind', ['report','statement','evidence'])
+def test_simple_pdf_is_labeled(kind, export_data):
+    export_data['is_simple']=True
+    response=client.post('/api/export-pdf',json={'kind':kind,'data':export_data})
+    assert response.status_code==200
+    text='\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
+    assert '간이 분석' in text and '공식 대응 안내 아님' in text

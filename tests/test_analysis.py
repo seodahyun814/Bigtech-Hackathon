@@ -82,6 +82,15 @@ def test_analyze_sparse_case_marks_missing_and_nulls():
     assert "[직접 입력해 주세요]" in data["statement_draft"]
 
 
+def test_missing_payment_is_not_invented_and_contact_still_active():
+    data=client.post('/api/analyze',json={'description':'물건을 못 받았어요. 판매자와 연락이 끊겼습니다.'}).json()
+    titles=[x['title'] for x in data['suspicious_factors']]
+    assert '입금 후 연락 두절' not in titles
+    assert all('대금을 보냈지만' not in x['explanation'] for x in data['suspicious_factors'])
+    active=client.post('/api/analyze',json={'description':'배송이 지연되고 있지만 연락은 끊기지 않고 유지됩니다.'}).json()
+    assert not any('연락 두절' in x['title'] for x in active['suspicious_factors'])
+
+
 def test_missing_description_returns_error_format():
     r = client.post("/api/analyze", json={**SAMPLE, "description": "   "})
     assert r.status_code == 422
@@ -95,9 +104,9 @@ def test_invalid_amount():
 
 
 def test_unsupported_fraud_type():
-    r = client.post("/api/analyze", json={**SAMPLE, "fraud_type": "전세사기"})
+    r = client.post("/api/analyze", json={**SAMPLE, "fraud_type": "알 수 없는 유형"})
     assert r.status_code == 400
-    assert r.json()["error"]["code"] == "UNSUPPORTED_FRAUD_TYPE"
+    assert r.json()["error"]["code"] == "UNKNOWN_FRAUD_TYPE"
 
 
 def test_fraud_type_code_alias():
@@ -156,3 +165,15 @@ def test_llm_failure_falls_back_to_rule_based(monkeypatch):
     assert r.status_code == 200
     data = r.json()
     assert data["analysis_mode"] == "rule_based" and data["notice"]
+
+
+def test_llm_duplicate_evidence_and_unfounded_method_are_removed(monkeypatch):
+    async def fake(_req):
+        result=_fake_llm_result()
+        result.evidence_checklist=['대화 내역','대화 내역',' 이체확인증 ','']
+        return result
+    monkeypatch.setattr(llm,'is_enabled',lambda:True)
+    monkeypatch.setattr(llm,'analyze_with_llm',fake)
+    data=client.post('/api/analyze',json={'description':'판매자와 거래를 문의했습니다.'}).json()
+    assert data['evidence_checklist']==['대화 내역','이체확인증']
+    assert data['extracted_information']['transaction_method'] is None

@@ -64,19 +64,28 @@ def _resolve_fraud_type(value: str) -> str:
 )
 async def analyze(req: AnalyzeRequest) -> AnalyzeResponse:
     code = _resolve_fraud_type(req.fraud_type)
+    if code != 'used_goods':
+        from backend.services import simple_analysis
+        try:
+            return await simple_analysis.analyze(req, code)
+        except RuntimeError as exc:
+            raise HTTPException(503, detail={'code':'SIMPLE_ANALYSIS_UNAVAILABLE','message':str(exc)}) from exc
     return await analyzer.analyze(req, code)
 
 
 @router.get("/guides", response_model=list[GuideStep], summary="공식 대응 가이드 조회")
 async def guides(fraud_type: str = Query("used_goods", description="중고거래 사기 | used_goods")) -> list[GuideStep]:
     code = _resolve_fraud_type(fraud_type)
+    if code != 'used_goods':
+        raise HTTPException(400, detail={'code':'UNSUPPORTED_GUIDE','message':'이 유형의 공식 대응 안내는 제공하지 않습니다.'})
     return guide.get_guides(code)
 
 
 @router.post('/followup-questions', response_model=FollowupResponse, summary='추가 확인 질문')
 async def followup_questions(req: FollowupRequest) -> FollowupResponse:
     from backend.services.followup import generate_questions
-    _resolve_fraud_type(req.case.fraud_type)
+    if _resolve_fraud_type(req.case.fraud_type) != 'used_goods':
+        raise HTTPException(400, detail={'code':'UNSUPPORTED_FOLLOWUP','message':'간이 분석은 별도 AI 질문을 실행하지 않습니다.'})
     return await generate_questions(req)
 
 

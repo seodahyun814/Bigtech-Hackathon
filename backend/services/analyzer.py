@@ -36,7 +36,7 @@ USED_GOODS_RULES: list[tuple[str, re.Pattern[str], str]] = [
     (
         "입금 후 연락 두절",
         re.compile(r"답장[이가]?\s*(?:없|끊|안\s*(?:와|옴|오))|연락[이가]?\s*(?:두절|끊|안\s*(?:돼|되|됨|와)|없)|잠수|차단|읽(?:고|음)\s*(?:씹|무시)|이후\s*답장\s*없음"),
-        "\"{q}\"라는 내용이 있습니다. 입금 이후 상대방과 연락이 되지 않는 상황으로 보입니다.",
+        "\"{q}\"라는 내용이 있습니다. 상대방과 연락이 되지 않는지와 그 시점을 확인해 주세요.",
     ),
     (
         "거래 재촉",
@@ -61,7 +61,7 @@ USED_GOODS_RULES: list[tuple[str, re.Pattern[str], str]] = [
     (
         "물품 미발송",
         re.compile(r"(?:물건|물품|택배)[을를이가]?\s*(?:못|안)\s*받|배송[이가]?\s*(?:안|없)|발송[을를]?\s*(?:안|하지\s*않)|송장[을를]?\s*(?:안|못)"),
-        "\"{q}\"라는 내용이 있습니다. 대금을 보냈지만 물품을 받지 못한 상황입니다.",
+        "\"{q}\"라는 내용이 있습니다. 물품의 발송과 수령 여부를 확인해 주세요.",
     ),
     (
         "시세보다 지나치게 저렴한 가격",
@@ -88,6 +88,8 @@ def rule_suspicious(texts: list[str]) -> list[SuspiciousFactor]:
     """필드별로 따로 검색해 인용이 다른 필드로 넘어가지 않게 하고, 같은 문구가 두 정황에 중복되지 않게 한다."""
     found: list[SuspiciousFactor] = []
     used: list[tuple[int, int, int]] = []  # (필드 번호, 시작, 끝)
+    combined=' '.join(texts)
+    payment_first=bool(re.search(r'(?:입금|송금|이체).{0,25}(?:뒤|후|다음|이후)',combined))
     for title, pattern, template in USED_GOODS_RULES:
         for i, text in enumerate(texts):
             m = next(
@@ -96,8 +98,11 @@ def rule_suspicious(texts: list[str]) -> list[SuspiciousFactor]:
                 None,
             )
             if m:
+                if title=='입금 후 연락 두절' and re.search(r'(?:연락|답장).{0,20}(?:끊기지|두절되지|유지)',text):
+                    continue
                 used.append((i, m.start(), m.end()))
-                found.append(SuspiciousFactor(title=title, explanation=template.format(q=_snippet(text, m))))
+                name='연락 상태 확인 필요' if title=='입금 후 연락 두절' and not payment_first else title
+                found.append(SuspiciousFactor(title=name, explanation=template.format(q=_snippet(text, m))))
                 break
     return found
 
@@ -139,7 +144,7 @@ def _summary(req: AnalyzeRequest, info: ExtractedInformation, factors: list[Susp
     desc = re.sub(r"\s+", " ", req.description)
     parts.append("입력 내용: " + (desc if len(desc) <= 120 else desc[:120] + "…"))
     if factors:
-        parts.append("확인된 정황: " + ", ".join(f.title for f in factors) + ".")
+        parts.append("입력에서 확인할 표현: " + ", ".join(f.title for f in factors) + ".")
     else:
         parts.append("입력 내용에서 뚜렷한 의심 정황을 찾지 못했습니다. 대화 내용을 추가하면 더 정확히 정리할 수 있습니다.")
     return " ".join(parts)
@@ -173,7 +178,7 @@ def merge_extracted(req: AnalyzeRequest, rule: ExtractedInformation, ai: LLMAnal
     return ExtractedInformation(
         amount=req.amount,
         transaction_date=rule.transaction_date,
-        transaction_method=(e.transaction_method or None) or rule.transaction_method,
+        transaction_method=verified(e.transaction_method) or rule.transaction_method,
         account_number=verified(e.account_number) or rule.account_number,
         counterparty_name=verified(e.counterparty_name) or rule.counterparty_name,
         platform=verified(e.platform) or rule.platform,
@@ -196,17 +201,18 @@ async def analyze(req: AnalyzeRequest, fraud_type_code: str) -> AnalyzeResponse:
             result, info, mode = ai, merge_extracted(req, rule_info, ai), "llm"
             if not result.evidence_checklist:
                 result.evidence_checklist = rule_result.evidence_checklist
-        except llm.LLMError as e:
+        except Exception as e:
             log.warning("LLM 분석 실패, 규칙 기반으로 대체: %s", type(e).__name__)
             notice = "AI 분석을 일시적으로 사용할 수 없어 기본 분석 결과를 보여드립니다."
 
     extra = [(s.title, s.description) for s in result.additional_steps]
+    evidence=list(dict.fromkeys(item.strip() for item in result.evidence_checklist if isinstance(item,str) and item.strip()))
     return AnalyzeResponse(
         summary=result.summary,
         suspicious_factors=result.suspicious_factors,
         extracted_information=info,
         missing_information=result.missing_information,
-        evidence_checklist=result.evidence_checklist,
+        evidence_checklist=evidence,
         response_guide=guide.with_extra_steps(fraud_type_code, extra),
         statement_draft=report.build_statement(req, info, result.after_payment_situation),
         analysis_mode=mode,

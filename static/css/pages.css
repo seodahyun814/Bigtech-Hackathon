@@ -8,3 +8,5 @@
 .response-guide-icon{box-sizing:content-box;flex:none;width:25px;height:25px;padding:12px;border-radius:14px;background:#e2eefb}
 .response-guide-content{min-width:0;flex:1}
 @media(max-width:480px){.response-guide{gap:10px}.response-guide-icon{width:21px;height:21px;padding:9px}}
+.institution-head h3{flex:1}.institution-status{margin-left:auto;white-space:nowrap;border-radius:999px;padding:5px 10px;font-size:.75rem;font-weight:700;background:#eef0f3;color:#5e6977}.institution-status[data-status=preparing]{background:#fff0dc;color:#956020}.institution-status[data-status=ready]{background:#e5efff;color:#315f9e}.institution-status[data-status=submitted]{background:#e3f3e8;color:#26734b}.institution-card{break-inside:avoid;page-break-inside:avoid}.evidence-event-details select[multiple]{width:100%;min-height:70px}
+.examples-panel{padding:20px;margin-bottom:20px}.examples-panel h2{font-size:1.15rem;margin:0 0 8px}.examples-panel select{margin:8px 12px 8px 0;min-height:42px;max-width:100%}
