@@ -22,6 +22,8 @@ object Collection {
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
     internal fun set(s: State) { _state.value = s }
+    /** 안내 띠를 닫으면 쉬는 상태로 돌린다 */
+    fun reset() { if (_state.value !is State.Running) _state.value = State.Idle }
 }
 
 /** 수집 스크립트가 서비스에 요구하는 동작. 서비스 없이 시험하거나 기기별로 바꿀 수 있게 분리한다. */

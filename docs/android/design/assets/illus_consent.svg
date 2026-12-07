@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">
+  <path d="M40,92 a80,80 0 1 0 160,0 a80,80 0 1 0 -160,0 z" fill="#E7F7F4"/>
+  <path d="M96,18 h48 a14,14 0 0 1 14,14 v122 a14,14 0 0 1 -14,14 h-48 a14,14 0 0 1 -14,-14 v-122 a14,14 0 0 1 14,-14 z" fill="#FFFFFF" stroke="#142B46" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M112,26 h16 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-16 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" fill="#CDD6E1"/>
+  <path d="M99,44 h26 a7,7 0 0 1 7,7 v0 a7,7 0 0 1 -7,7 h-26 a7,7 0 0 1 -7,-7 v0 a7,7 0 0 1 7,-7 z" fill="#E9EEF3"/>
+  <path d="M115,62 h26 a7,7 0 0 1 7,7 v0 a7,7 0 0 1 -7,7 h-26 a7,7 0 0 1 -7,-7 v0 a7,7 0 0 1 7,-7 z" fill="#E9EEF3"/>
+  <path d="M104,82 h32 a8,8 0 0 1 8,8 v0 a8,8 0 0 1 -8,8 h-32 a8,8 0 0 1 -8,-8 v0 a8,8 0 0 1 8,-8 z" fill="#27B6A4"/>
+  <path d="M99,104 h20 a7,7 0 0 1 7,7 v0 a7,7 0 0 1 -7,7 h-20 a7,7 0 0 1 -7,-7 v0 a7,7 0 0 1 7,-7 z" fill="#E9EEF3"/>
+  <path d="M121,124 h20 a7,7 0 0 1 7,7 v0 a7,7 0 0 1 -7,7 h-20 a7,7 0 0 1 -7,-7 v0 a7,7 0 0 1 7,-7 z" fill="#E9EEF3"/>
+  <path d="M128,90 a24,24 0 1 0 48,0 a24,24 0 1 0 -48,0 z" fill="none" stroke="#142B46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M169,107 l16,16" fill="none" stroke="#142B46" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48,112 v-8 a12,12 0 0 1 24,0 v8" fill="none" stroke="#142B46" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47,110 h26 a7,7 0 0 1 7,7 v18 a7,7 0 0 1 -7,7 h-26 a7,7 0 0 1 -7,-7 v-18 a7,7 0 0 1 7,-7 z" fill="#142B46"/>
+  <path d="M56,124 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 z" fill="#FFFFFF"/>
+  <path d="M60,126 h0 a2,2 0 0 1 2,2 v4 a2,2 0 0 1 -2,2 h0 a2,2 0 0 1 -2,-2 v-4 a2,2 0 0 1 2,-2 z" fill="#FFFFFF"/>
+  <path d="M196,33 L198.1,37.9 L203,40 L198.1,42.1 L196,47 L193.9,42.1 L189,40 L193.9,37.9 z" fill="#F2A65A"/>
+  <path d="M46,55 L47.5,58.5 L51,60 L47.5,61.5 L46,65 L44.5,61.5 L41,60 L44.5,58.5 z" fill="#27B6A4"/>
+</svg>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- android/design/make_assets.py 가 만든 파일. 직접 고치지 말고 스크립트를 고친다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <path android:pathData="M4,48 a44,44 0 1 0 88,0 a44,44 0 1 0 -88,0 z" android:fillColor="#E7F7F4" />
+    <path android:pathData="M36,18 h36 a6,6 0 0 1 6,6 v28 a6,6 0 0 1 -6,6 h-36 a6,6 0 0 1 -6,-6 v-28 a6,6 0 0 1 6,-6 z" android:fillColor="#CDD6E1" />
+    <path android:pathData="M24,30 h38 a6,6 0 0 1 6,6 v30 a6,6 0 0 1 -6,6 h-38 a6,6 0 0 1 -6,-6 v-30 a6,6 0 0 1 6,-6 z" android:fillColor="#FFFFFF" android:strokeColor="#142B46" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M22,68 l14,-15 l10,10 l6,-6 l12,11 v2 a2,2 0 0 1 -2,2 h-38 a2,2 0 0 1 -2,-2 z" android:fillColor="#27B6A4" />
+    <path android:pathData="M50,42 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 z" android:fillColor="#F2A65A" />
+</vector>

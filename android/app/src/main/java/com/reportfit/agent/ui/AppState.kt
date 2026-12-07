@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.reportfit.agent.net.ApiClient
 import com.reportfit.agent.store.CaseStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -18,7 +21,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-enum class Route { HOME, CONSENT, GUIDE, REVIEW, DRAFT, RESULT }
+enum class Route { HOME, CONSENT, METHOD, CHAT_GUIDE, KAKAO_GUIDE, REVIEW, DRAFT, RESULT }
+
+/** 오래 걸리는 작업. 진행 중이면 화면 전체를 기다림 화면으로 바꾼다. */
+enum class Working { IMPORT, EXTRACT, ANALYZE }
+
+data class AppNotice(val text: String, val kind: BannerKind = BannerKind.INFO)
 
 /** 사용자가 고칠 수 있는 신고 초안. 서버 AnalyzeRequest 와 같은 필드. */
 data class DraftForm(
@@ -67,9 +75,11 @@ class AppState private constructor(context: Context) {
     val api = ApiClient()
     private val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
 
-    var route by mutableStateOf(if (store.current.value != null) Route.GUIDE else Route.HOME)
-    var busy by mutableStateOf<String?>(null)
-    var message by mutableStateOf<String?>(null)
+    var route by mutableStateOf(if (store.current.value != null) Route.METHOD else Route.HOME)
+    /** 화면이 바뀌어도(기다림 화면으로 넘어가도) 끊기면 안 되는 작업용. 앱 프로세스와 수명이 같다. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    var working by mutableStateOf<Working?>(null)
+    var notice by mutableStateOf<AppNotice?>(null)
     var draft by mutableStateOf(DraftForm())
     var notes by mutableStateOf(emptyList<EvidenceNote>())
     var warnings by mutableStateOf(emptyList<String>())
@@ -95,7 +105,7 @@ class AppState private constructor(context: Context) {
     }
 
     fun resetCase() {
-        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; message = null
+        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; notice = null
     }
 
     companion object {

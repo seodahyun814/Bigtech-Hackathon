@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120" viewBox="0 0 160 120">
+  <path d="M26,60 a54,54 0 1 0 108,0 a54,54 0 1 0 -108,0 z" fill="#E7F7F4"/>
+  <path d="M66,8 h28 a10,10 0 0 1 10,10 v84 a10,10 0 0 1 -10,10 h-28 a10,10 0 0 1 -10,-10 v-84 a10,10 0 0 1 10,-10 z" fill="#FFFFFF" stroke="#142B46" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M74.5,14 h11 a1.5,1.5 0 0 1 1.5,1.5 v0 a1.5,1.5 0 0 1 -1.5,1.5 h-11 a1.5,1.5 0 0 1 -1.5,-1.5 v-0 a1.5,1.5 0 0 1 1.5,-1.5 z" fill="#CDD6E1"/>
+  <path d="M66,24 h18 a4,4 0 0 1 4,4 v0 a4,4 0 0 1 -4,4 h-18 a4,4 0 0 1 -4,-4 v0 a4,4 0 0 1 4,-4 z" fill="#E9EEF3"/>
+  <path d="M76,38 h18 a4,4 0 0 1 4,4 v0 a4,4 0 0 1 -4,4 h-18 a4,4 0 0 1 -4,-4 v0 a4,4 0 0 1 4,-4 z" fill="#27B6A4"/>
+  <path d="M66,52 h12 a4,4 0 0 1 4,4 v0 a4,4 0 0 1 -4,4 h-12 a4,4 0 0 1 -4,-4 v0 a4,4 0 0 1 4,-4 z" fill="#E9EEF3"/>
+  <path d="M74,66 h20 a4,4 0 0 1 4,4 v0 a4,4 0 0 1 -4,4 h-20 a4,4 0 0 1 -4,-4 v0 a4,4 0 0 1 4,-4 z" fill="#27B6A4"/>
+  <path d="M66,80 h16 a4,4 0 0 1 4,4 v0 a4,4 0 0 1 -4,4 h-16 a4,4 0 0 1 -4,-4 v0 a4,4 0 0 1 4,-4 z" fill="#E9EEF3"/>
+  <path d="M76,94 h18 a4,4 0 0 1 4,4 v0 a4,4 0 0 1 -4,4 h-18 a4,4 0 0 1 -4,-4 v0 a4,4 0 0 1 4,-4 z" fill="#27B6A4"/>
+  <path d="M124,92 v-56" fill="none" stroke="#1A8F81" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M114,46 l10,-10 l10,10" fill="none" stroke="#1A8F81" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18,42 h20 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-20 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="#CDD6E1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26,34 h20 a4,4 0 0 1 4,4 v36 a4,4 0 0 1 -4,4 h-20 a4,4 0 0 1 -4,-4 v-36 a4,4 0 0 1 4,-4 z" fill="#FFFFFF" stroke="#142B46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29,42 h10 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-10 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" fill="#E9EEF3"/>
+  <path d="M35,50 h9 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-9 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" fill="#27B6A4"/>
+  <path d="M29,58 h8 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-8 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" fill="#E9EEF3"/>
+  <path d="M35,66 h9 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-9 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" fill="#27B6A4"/>
+</svg>
