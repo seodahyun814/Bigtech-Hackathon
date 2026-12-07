@@ -4,14 +4,16 @@ from __future__ import annotations
 import json
 import logging
 import os
-from typing import Optional
+from typing import Optional, TypeVar
 
 import anthropic
+from pydantic import BaseModel
 
 from backend.schemas.analysis import AnalyzeRequest, LLMAnalysis
 from backend.services import guide
 
 log = logging.getLogger(__name__)
+T = TypeVar("T", bound=BaseModel)
 
 MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
 EFFORT = os.getenv("LLM_EFFORT", "low")  # 프런트 타임아웃(30초) 안에 끝나도록 낮게 둔다
@@ -75,14 +77,20 @@ class LLMError(Exception):
 
 
 async def analyze_with_llm(req: AnalyzeRequest) -> LLMAnalysis:
+    return await parse_structured(_system_prompt(), _case_block(req), LLMAnalysis)
+
+
+async def parse_structured(system: str, content, output_format: type[T], timeout: Optional[float] = None) -> T:
+    """Pydantic 모델에 맞는 응답만 받는다. 실패는 모두 LLMError 로 바꿔 호출한 쪽이 규칙 기반으로 대체하게 한다."""
+    client = _get_client() if timeout is None else _get_client().with_options(timeout=timeout)
     try:
-        response = await _get_client().messages.parse(
+        response = await client.messages.parse(
             model=MODEL,
             max_tokens=16000,
-            system=_system_prompt(),
+            system=system,
             output_config={"effort": EFFORT},
-            messages=[{"role": "user", "content": _case_block(req)}],
-            output_format=LLMAnalysis,
+            messages=[{"role": "user", "content": content}],
+            output_format=output_format,
         )
     except anthropic.AuthenticationError as e:
         raise LLMError("LLM API 인증에 실패했습니다.") from e
@@ -101,5 +109,5 @@ async def analyze_with_llm(req: AnalyzeRequest) -> LLMAnalysis:
         raise LLMError("LLM이 요청 처리를 거절했습니다.")
     if response.stop_reason == "max_tokens" or response.parsed_output is None:
         raise LLMError("LLM 응답이 완전하지 않습니다.")
-    log.info("LLM analysis ok (request_id=%s)", response._request_id)
+    log.info("LLM %s ok (request_id=%s)", output_format.__name__, response._request_id)
     return response.parsed_output

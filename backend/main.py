@@ -25,6 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from backend.api.analysis import router as analysis_router  # noqa: E402
+from backend.api.evidence import router as evidence_router  # noqa: E402
 from backend.services import llm  # noqa: E402
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
@@ -50,6 +51,8 @@ FIELD_LABELS = {
     "counterparty_info": "상대방 정보",
     "chat_history": "채팅 내용",
     "fraud_type": "피해 유형",
+    "manifest": "수집 기록",
+    "files": "첨부 파일",
 }
 
 
@@ -87,6 +90,7 @@ async def unhandled_handler(_: Request, exc: Exception):
 # ---- API ----
 
 app.include_router(analysis_router)
+app.include_router(evidence_router)
 
 
 @app.get("/health", tags=["system"])
