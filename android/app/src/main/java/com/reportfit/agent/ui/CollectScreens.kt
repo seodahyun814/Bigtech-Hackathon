@@ -114,10 +114,20 @@ fun ChatGuideScreen(app: AppState) {
     val a11yOn = remember(app.resumeTick) { CollectorService.isEnabled(context) }
     val collecting by Collection.state.collectAsState()
 
+    // 첫 화면의 [채팅 모으기 권한 켜기]로 왔으면, 켜진 걸 확인하는 즉시 첫 화면으로 돌려보낸다.
+    if (a11yOn && app.collectReturn == Route.HOME) {
+        LaunchedEffect(Unit) {
+            app.notice = AppNotice("채팅 모으기 권한을 켰어요. 이제 사기 당했을 때 채팅방에서 바로 모을 수 있어요.", BannerKind.OK)
+            app.collectReturn = null
+            app.route = Route.HOME
+        }
+        return
+    }
+
     if (!a11yOn) {
         var showTip by remember { mutableStateOf(false) }
         Screen(
-            step = 1,
+            step = if (app.collectReturn == Route.HOME) null else 1, // 첫 화면에서 미리 켤 때는 단계 표시 없음
             onBack = { app.route = app.collectReturn ?: Route.METHOD },
             bottom = { PrimaryButton("설정 열기", icon = R.drawable.ic_settings) { openAccessibilitySettings(context) } },
         ) {
