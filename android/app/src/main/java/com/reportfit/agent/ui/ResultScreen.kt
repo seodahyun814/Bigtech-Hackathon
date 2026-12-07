@@ -68,13 +68,11 @@ fun ResultScreen(app: AppState) {
     }
 
     var exporting by remember { mutableStateOf(false) }
-    var nextSteps by remember { mutableStateOf(false) }
+    // 문서를 만들어 공유 창을 열고, 돌아오면 '다음에 할 일' 화면이 보이게 한다.
     fun exportReport() = scope.launch {
         if (exporting) return@launch
         exporting = true
-        runCatching { withContext(Dispatchers.IO) { makeReport(app) } }
-            .onSuccess { nextSteps = true; shareFile(context, it, "application/pdf", "경찰 제출용 문서 저장·공유") }
-            .onFailure { app.notice = AppNotice("문서를 만들지 못했어요: ${it.message}", BannerKind.ERROR) }
+        if (shareReport(app, context)) { app.reportMade = true; app.route = Route.NEXT }
         exporting = false
     }
     Column(Modifier.fillMaxSize().background(Brand.Bg).safeDrawingPadding()) {
@@ -116,23 +114,9 @@ fun ResultScreen(app: AppState) {
         app.notice?.let { n -> Column(Modifier.padding(horizontal = Space.l).padding(top = Space.s)) { Banner(n.text, n.kind) { app.notice = null } } }
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             SecondaryButton("지우기", Modifier.weight(1f), icon = R.drawable.ic_trash) { confirmDelete = true }
-            PrimaryButton(if (exporting) "만드는 중…" else "경찰 제출용 문서 만들기", Modifier.weight(2.2f), enabled = !exporting, icon = R.drawable.ic_file) { exportReport() }
+            if (app.reportMade) PrimaryButton("다음에 할 일 보기", Modifier.weight(2.2f), icon = R.drawable.ic_chevron_right) { app.route = Route.NEXT }
+            else PrimaryButton(if (exporting) "만드는 중…" else "경찰 제출용 문서 만들기", Modifier.weight(2.2f), enabled = !exporting, icon = R.drawable.ic_file) { exportReport() }
         }
-    }
-
-    if (nextSteps) {
-        NextStepsSheet(
-            app,
-            onDismiss = { nextSteps = false },
-            onShareReport = { exportReport() }, // 조회 결과 등이 바뀌었을 수 있으니 매번 새로 만든다
-            onShareBundle = {
-                scope.launch {
-                    val id = app.store.current.value?.caseId ?: return@launch
-                    runCatching { withContext(Dispatchers.IO) { app.store.exportBundle(id) } }
-                        .onSuccess { shareFile(context, it, "application/zip", "증거 원본 묶음 저장·공유") }
-                }
-            },
-        )
     }
 
     if (confirmDelete) {
@@ -164,24 +148,6 @@ private fun fraudCaseJson(app: AppState): String {
         put("files", JsonArray(files.map(::JsonPrimitive)))
     }
     return obj.toString()
-}
-
-/** 사건 자료 + 분석 + 더치트 조회 결과로 경찰 제출용 PDF 한 부를 만든다 (폰 안에서만). */
-private fun makeReport(app: AppState): java.io.File {
-    val m = app.store.current.value ?: error("모은 자료가 없어요")
-    return PoliceReportPdf(m, app.draft, app.analysis, app.lookup, { app.store.file(m.caseId, it) }, ::itemTitle)
-        .write(app.store.reportFile(m.caseId))
-}
-
-private fun shareFile(context: Context, file: java.io.File, type: String, title: String) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-    val send = Intent(Intent.ACTION_SEND)
-        .setType(type)
-        .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, if (type == "application/pdf") "사이버사기 피해 신고 자료" else "리포트핏 증거 묶음")
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    send.clipData = ClipData.newRawUri(file.name, uri)
-    context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 private const val EMBED_CSS_JS =

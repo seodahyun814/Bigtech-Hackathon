@@ -21,7 +21,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-enum class Route { HOME, CONSENT, METHOD, CHAT_GUIDE, KAKAO_GUIDE, REVIEW, DRAFT, RESULT }
+enum class Route { HOME, CONSENT, METHOD, CHAT_GUIDE, KAKAO_GUIDE, REVIEW, DRAFT, RESULT, NEXT }
 
 /** 오래 걸리는 작업. 진행 중이면 화면 전체를 기다림 화면으로 바꾼다. */
 enum class Working { IMPORT, EXTRACT, ANALYZE }
@@ -87,6 +87,14 @@ class AppState private constructor(context: Context) {
     var analysis by mutableStateOf<JsonObject?>(null)
     /** 사용자가 경찰청·더치트에서 직접 조회하고 적어 둔 결과. 경찰 제출 문서에 함께 넣는다. */
     var lookup by mutableStateOf<LookupRecord?>(null)
+    /** '다음에 할 일'에서 에이전트 캡처를 시작했으면, 모으기를 마치고 돌아올 화면(NEXT). 보통은 null → 방법 고르기. */
+    var collectReturn by mutableStateOf<Route?>(null)
+    /** 에이전트 캡처를 시작할 때의 자료 수. 이후에 늘어난 화면을 '방금 담은 화면'으로 센다. */
+    var captureBaseline by mutableStateOf<Int?>(null)
+    /** '다음에 할 일'에서 사용자가 끝냈다고 표시한 단계 id. */
+    var doneSteps by mutableStateOf(emptySet<String>())
+    /** 경찰 제출용 문서를 한 번 만들었는지. 만든 뒤에는 결과 화면에서 바로 '다음에 할 일'로 간다. */
+    var reportMade by mutableStateOf(false)
     /** onResume 마다 올라가는 숫자. 접근성 설정을 켜고 돌아왔는지 다시 확인하는 데 쓴다. */
     var resumeTick by mutableIntStateOf(0)
     /** 빠른 설정 타일·바로가기에서 들어왔을 때 첫 화면이 바로 음성 입력을 시작하게 한다. */
@@ -107,7 +115,7 @@ class AppState private constructor(context: Context) {
     }
 
     fun resetCase() {
-        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; notice = null
+        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; collectReturn = null; captureBaseline = null; doneSteps = emptySet(); reportMade = false; notice = null
     }
 
     companion object {

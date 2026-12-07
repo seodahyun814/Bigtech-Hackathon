@@ -118,7 +118,7 @@ fun ChatGuideScreen(app: AppState) {
         var showTip by remember { mutableStateOf(false) }
         Screen(
             step = 1,
-            onBack = { app.route = Route.METHOD },
+            onBack = { app.route = app.collectReturn ?: Route.METHOD },
             bottom = { PrimaryButton("설정 열기", icon = R.drawable.ic_settings) { openAccessibilitySettings(context) } },
         ) {
             Illustration(R.drawable.illus_settings, 170.dp)
@@ -150,7 +150,7 @@ fun ChatGuideScreen(app: AppState) {
     }
     Screen(
         step = 1,
-        onBack = { app.route = Route.METHOD },
+        onBack = { app.route = app.collectReturn ?: Route.METHOD },
         bottom = {
             apps.forEachIndexed { i, p ->
                 val launch = context.packageManager.getLaunchIntentForPackage(p.packageName)

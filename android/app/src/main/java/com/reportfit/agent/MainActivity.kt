@@ -22,6 +22,7 @@ import com.reportfit.agent.ui.DraftScreen
 import com.reportfit.agent.ui.HomeScreen
 import com.reportfit.agent.ui.KakaoGuideScreen
 import com.reportfit.agent.ui.MethodScreen
+import com.reportfit.agent.ui.NextStepsScreen
 import com.reportfit.agent.ui.Working
 import com.reportfit.agent.ui.ReportFitTheme
 import com.reportfit.agent.ui.ResultScreen
@@ -66,10 +67,10 @@ class MainActivity : ComponentActivity() {
                     outcome.added > 0 -> AppNotice(outcome.message, BannerKind.OK)
                     else -> AppNotice(outcome.message, BannerKind.WARN)
                 }
-                app.route = Route.METHOD
+                app.route = app.collectReturn ?: Route.METHOD
             }
             intent.getStringExtra(EXTRA_ROUTE) == ROUTE_VOICE -> { app.route = Route.HOME; app.autoVoice = true }
-            intent.getStringExtra(EXTRA_ROUTE) == ROUTE_GUIDE && app.store.current.value != null -> app.route = Route.METHOD
+            intent.getStringExtra(EXTRA_ROUTE) == ROUTE_GUIDE && app.store.current.value != null -> app.route = app.collectReturn ?: Route.METHOD
         }
     }
 
@@ -101,7 +102,9 @@ private fun AppRoot(app: AppState) {
         return
     }
     val back = when (app.route) {
-        Route.CONSENT, Route.CHAT_GUIDE, Route.KAKAO_GUIDE, Route.REVIEW -> Route.METHOD
+        Route.CONSENT, Route.CHAT_GUIDE -> app.collectReturn ?: Route.METHOD
+        Route.KAKAO_GUIDE, Route.REVIEW -> Route.METHOD
+        Route.NEXT -> Route.RESULT
         Route.METHOD -> Route.HOME
         Route.DRAFT -> Route.REVIEW
         Route.HOME, Route.RESULT -> null // 결과 화면은 웹뷰 뒤로 가기를 따로 처리한다
@@ -116,5 +119,6 @@ private fun AppRoot(app: AppState) {
         Route.REVIEW -> ReviewScreen(app)
         Route.DRAFT -> DraftScreen(app)
         Route.RESULT -> ResultScreen(app)
+        Route.NEXT -> NextStepsScreen(app)
     }
 }
