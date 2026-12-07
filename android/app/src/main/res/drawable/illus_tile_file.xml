@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- android/design/make_assets.py 가 만든 파일. 직접 고치지 말고 스크립트를 고친다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp"
+    android:viewportWidth="96" android:viewportHeight="96">
+    <path android:pathData="M4,48 a44,44 0 1 0 88,0 a44,44 0 1 0 -88,0 z" android:fillColor="#E7F7F4" />
+    <path android:pathData="M30,14 h26 l14,14 v48 a4,4 0 0 1 -4,4 h-36 a4,4 0 0 1 -4,-4 v-58 a4,4 0 0 1 4,-4 z" android:fillColor="#FFFFFF" android:strokeColor="#142B46" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M56,14 v14 h14" android:fillColor="#00000000" android:strokeColor="#142B46" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M36,40 h24 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-24 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" android:fillColor="#CDD6E1" />
+    <path android:pathData="M36,49 h18 a2,2 0 0 1 2,2 v0 a2,2 0 0 1 -2,2 h-18 a2,2 0 0 1 -2,-2 v0 a2,2 0 0 1 2,-2 z" android:fillColor="#CDD6E1" />
+    <path android:pathData="M52,58 h18 a8,8 0 0 1 8,8 v6 a8,8 0 0 1 -8,8 h-18 a8,8 0 0 1 -8,-8 v-6 a8,8 0 0 1 8,-8 z" android:fillColor="#F2A65A" />
+    <path android:pathData="M50.4,69 a2.6,2.6 0 1 0 5.2,0 a2.6,2.6 0 1 0 -5.2,0 z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M58.4,69 a2.6,2.6 0 1 0 5.2,0 a2.6,2.6 0 1 0 -5.2,0 z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M66.4,69 a2.6,2.6 0 1 0 5.2,0 a2.6,2.6 0 1 0 -5.2,0 z" android:fillColor="#FFFFFF" />
+</vector>

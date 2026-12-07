@@ -8,6 +8,13 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import com.reportfit.agent.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,7 +66,14 @@ fun ResultScreen(app: AppState) {
         if (w != null && w.canGoBack() && w.url?.endsWith("/result") != true) w.goBack() else app.route = Route.DRAFT
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    var exporting by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(Brand.Bg).safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(end = Space.xl), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { app.route = Route.DRAFT }, modifier = Modifier.padding(start = Space.xs)) {
+                Icon(painterResource(R.drawable.ic_back), contentDescription = "뒤로", tint = Brand.Navy)
+            }
+            StepBar(4, Modifier.weight(1f))
+        }
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             factory = { ctx ->
@@ -68,7 +82,13 @@ fun ResultScreen(app: AppState) {
                     settings.domStorageEnabled = true
                     var injected = false
                     webViewClient = object : WebViewClient() {
+                        // 앱 안에서는 위쪽 막대·단계 표시를 앱이 그리므로 웹의 머리말·단계·탭 닫기 안내를 숨긴다 (웹 화면 자체는 그대로).
+                        private fun embed(view: WebView, url: String) {
+                            if (url.startsWith(base) && url.contains("/result")) view.evaluateJavascript(EMBED_CSS_JS, null)
+                        }
+                        override fun onPageCommitVisible(view: WebView, url: String) = embed(view, url)
                         override fun onPageFinished(view: WebView, url: String) {
+                            embed(view, url)
                             if (!injected && url.startsWith(base) && url.endsWith("/health")) {
                                 injected = true
                                 view.evaluateJavascript(
@@ -83,16 +103,15 @@ fun ResultScreen(app: AppState) {
                 }
             },
         )
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryButton("사건 삭제", Modifier.weight(1f)) { confirmDelete = true }
-            PrimaryButton("증거 묶음 저장·공유", Modifier.weight(1.4f), enabled = app.busy == null) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            SecondaryButton("지우기", Modifier.weight(1f), icon = R.drawable.ic_trash) { confirmDelete = true }
+            PrimaryButton("증거 묶음 저장", Modifier.weight(1.6f), enabled = !exporting, icon = R.drawable.ic_share) {
                 scope.launch {
                     val id = app.store.current.value?.caseId ?: return@launch
-                    app.busy = "묶는 중…"
+                    exporting = true
                     runCatching { withContext(Dispatchers.IO) { app.store.exportBundle(id) } }
                         .onSuccess { shareBundle(context, it) }
-                        .onFailure { app.message = it.message }
-                    app.busy = null
+                    exporting = false
                 }
             }
         }
@@ -101,8 +120,8 @@ fun ResultScreen(app: AppState) {
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("이 사건의 자료를 모두 지울까요?") },
-            text = { Text("이 폰에 저장한 캡처·대화 파일·초안이 지워지고 되돌릴 수 없어요. 필요하면 먼저 [증거 묶음 저장·공유]로 보관하세요.") },
+            title = { Text("모은 자료를 모두 지울까요?") },
+            text = { Text("이 폰에 저장한 캡처·대화 파일·초안이 지워지고 되돌릴 수 없어요. 필요하면 먼저 [증거 묶음 저장]으로 보관하세요.") },
             confirmButton = {
                 TextButton({
                     confirmDelete = false
@@ -139,3 +158,8 @@ private fun shareBundle(context: Context, file: java.io.File) {
     send.clipData = ClipData.newRawUri(file.name, uri)
     context.startActivity(Intent.createChooser(send, "증거 묶음 저장·공유").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
+
+private const val EMBED_CSS_JS =
+    "if(!document.getElementById('rf-embed')){var s=document.createElement('style');s.id='rf-embed';" +
+        "s.textContent='.skip-link,.site-header,.page-head .stepper,.page-head .disclaimer{display:none!important}.page-head{padding-top:8px!important}';" +
+        "document.head.appendChild(s);}"

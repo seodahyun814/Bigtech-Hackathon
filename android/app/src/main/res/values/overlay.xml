@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 수집 오버레이 색. 디자이너가 바꾸는 곳 (앱 화면 색은 ui/Theme.kt) -->
 <resources>
-    <color name="overlay_bg">#F01F2430</color>
+    <color name="overlay_bg">#F2142B46</color>
     <color name="overlay_text">#FFFFFFFF</color>
-    <color name="overlay_primary">#FFFF7A3D</color>
+    <color name="overlay_primary">#FF1A8F81</color>
     <color name="overlay_primary_text">#FFFFFFFF</color>
-    <color name="overlay_secondary">#33FFFFFF</color>
+    <color name="overlay_secondary">#29FFFFFF</color>
 </resources>
