@@ -140,7 +140,7 @@ fun ChatGuideScreen(app: AppState) {
             Lead("한 번만 켜 두면 돼요. 켜고 나서 뒤로 오면 이어서 안내할게요.")
             AppCard {
                 StepRow(1, "설정에서 [설치된 앱] 누르기")
-                StepRow(2, "[리포트핏 증거 모으기] 누르기")
+                StepRow(2, "[싹다정리 증거 모으기] 누르기")
                 StepRow(3, "스위치를 켜고 [허용]")
             }
             Row(
@@ -152,7 +152,7 @@ fun ChatGuideScreen(app: AppState) {
                 Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Brand.Warn)
             }
             AnimatedVisibility(showTip) {
-                Banner("설정 › 앱 › 리포트핏 › 오른쪽 위 ⋮ › [제한된 설정 허용]을 누른 뒤 다시 켜 주세요.", BannerKind.WARN)
+                Banner("설정 › 앱 › 싹다정리 › 오른쪽 위 ⋮ › [제한된 설정 허용]을 누른 뒤 다시 켜 주세요.", BannerKind.WARN)
             }
         }
         return
@@ -214,7 +214,7 @@ fun KakaoGuideScreen(app: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(R.drawable.ic_share, size = 32.dp)
             Spacer(Modifier.width(12.dp))
-            Text("3번에서 [리포트핏]을 고르면 바로 담겨요.", style = MaterialTheme.typography.bodyMedium, color = Brand.Text2)
+            Text("3번에서 [싹다정리]을 고르면 바로 담겨요.", style = MaterialTheme.typography.bodyMedium, color = Brand.Text2)
         }
     }
 }

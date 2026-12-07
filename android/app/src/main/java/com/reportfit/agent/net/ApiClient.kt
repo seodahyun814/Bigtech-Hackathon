@@ -20,7 +20,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
-/** 리포트핏 서버만 부른다. Claude API 키는 앱에 두지 않는다(ADR-004). */
+/** 싹다정리 서버만 부른다. Claude API 키는 앱에 두지 않는다(ADR-004). */
 class ApiClient(private val baseUrl: String = BuildConfig.API_BASE_URL) {
 
     private val http = OkHttpClient.Builder()

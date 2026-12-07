@@ -135,7 +135,7 @@ fun NextStepsScreen(app: AppState) {
         },
     ) {
         Title("이제 이렇게\n하세요")
-        Lead("위에서부터 하나씩 하면 돼요. ‘에이전트가 해요’ 표시가 있는 일은 리포트핏이 대신 해요.")
+        Lead("위에서부터 하나씩 하면 돼요. ‘에이전트가 해요’ 표시가 있는 일은 싹다정리가 대신 해요.")
         Pill("5단계 중 ${order.count(::isDone)}단계 끝")
         app.notice?.let { Banner(it.text, it.kind) { app.notice = null } }
 
@@ -168,7 +168,7 @@ fun NextStepsScreen(app: AppState) {
                 "[에이전트로 캡처하기]를 누르면 $where 앱이 열려요.",
                 "판매 게시글을 열고 화면 오른쪽 [이 화면만 담기]를 눌러요.",
                 "상대방 프로필도 열고 [이 화면만 담기]를 눌러요.",
-                "[리포트핏으로 돌아가기]를 누르면 이 화면으로 돌아와요.",
+                "[싹다정리로 돌아가기]를 누르면 이 화면으로 돌아와요.",
             ),
             note = "상대가 탈퇴하거나 글을 지우면 다시 볼 수 없어요. 대화는 이미 ${chats}개 담아 뒀어요." +
                 if (!CollectorService.isEnabled(context)) " 처음 한 번은 ‘증거 모으기’를 켜는 안내가 먼저 나와요." else "",

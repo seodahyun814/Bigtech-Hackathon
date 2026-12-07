@@ -160,7 +160,7 @@ def make_pdf(kind, data):
             if total-count: add('확보 여부가 확인되지 않은 자료를 확인하고 필요한 자료를 보관해 주세요.','attention')
     def footer(canvas, doc):
         canvas.saveState();canvas.setStrokeColor(colors.HexColor('#DCE5F0'));canvas.line(20*mm,16*mm,A4[0]-20*mm,16*mm)
-        canvas.setFont(FONT,7.5);canvas.setFillColor(MUTED);canvas.drawString(20*mm,11*mm,'리포트핏  |  '+NOTICE);canvas.drawRightString(A4[0]-20*mm,11*mm,str(doc.page));canvas.restoreState()
+        canvas.setFont(FONT,7.5);canvas.setFillColor(MUTED);canvas.drawString(20*mm,11*mm,'싹다정리  |  '+NOTICE);canvas.drawRightString(A4[0]-20*mm,11*mm,str(doc.page));canvas.restoreState()
     title={'report':'금융기관 상담 참고 자료','statement':'경찰 신고 참고 초안','evidence':'증거자료 체크리스트'}[kind]
     mark=Drawing(16,16)
     mark.add(Circle(8,8,7,fillColor=BLUE,strokeColor=BLUE))
@@ -170,7 +170,7 @@ def make_pdf(kind, data):
     if kind=='report':
         headinfo=[datetime.now().strftime('%Y-%m-%d %H:%M'),_clean(payload.get('fraud_type'))]
         if isinstance(payload.get('amount'),int): headinfo.append(f"{payload['amount']:,}원")
-    brand=Table([[mark,P('리포트핏  /  신고 준비 자료','brand'),P('  ·  '.join(x for x in headinfo if x),'rightmeta')]],colWidths=[20,W*.52,W-20-W*.52],hAlign='LEFT')
+    brand=Table([[mark,P('싹다정리  /  신고 준비 자료','brand'),P('  ·  '.join(x for x in headinfo if x),'rightmeta')]],colWidths=[20,W*.52,W-20-W*.52],hAlign='LEFT')
     brand.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'MIDDLE'),('LEFTPADDING',(0,0),(-1,-1),0),('RIGHTPADDING',(0,0),(-1,-1),0),('TOPPADDING',(0,0),(-1,-1),0),('BOTTOMPADDING',(0,0),(-1,-1),3)]));story.append(brand)
     add(title,'statement_title' if kind=='statement' else 'title')
     if data.get('is_demo'):

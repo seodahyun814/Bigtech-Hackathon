@@ -18,6 +18,8 @@
     <!-- usesCleartextTraffic: 개발 중 http://10.0.2.2:8000 접속용. 출시 빌드는 https 서버만 쓴다. -->
     <application
         android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -32,13 +34,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- 카카오톡 '대화 내용 내보내기' 와 사진을 [공유] 로 받는다 -->
-            <intent-filter android:label="리포트핏에 증거로 담기">
+            <intent-filter android:label="싹다정리에 증거로 담기">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="image/*" />
             </intent-filter>
-            <intent-filter android:label="리포트핏에 증거로 담기">
+            <intent-filter android:label="싹다정리에 증거로 담기">
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />

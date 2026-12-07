@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 싹다정리 브랜드: 남색 바탕 + 형광 연두 -->
+    <color name="ic_launcher_background">#0E1B2E</color>
+</resources>

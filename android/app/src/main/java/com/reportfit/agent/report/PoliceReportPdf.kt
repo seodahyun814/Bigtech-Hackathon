@@ -61,7 +61,7 @@ class PoliceReportPdf(
         w.text("사이버사기 피해 신고 자료", 22f, bold = true, color = NAVY, after = 6f)
         w.text("작성일 ${LocalDate.now()}  ·  자료 번호 ${manifest.caseId}", 10f, color = GRAY, after = 4f)
         w.text(
-            "피해자가 직접 모은 자료를 리포트핏(AI 도우미)이 정리한 문서입니다. 사실과 다른 내용은 고쳐서 제출하세요. " +
+            "피해자가 직접 모은 자료를 싹다정리(AI 도우미)이 정리한 문서입니다. 사실과 다른 내용은 고쳐서 제출하세요. " +
                 "AI 분석은 참고용이며 사기 여부를 확정하지 않습니다.",
             9.5f, color = GRAY, after = 14f,
         )
@@ -224,7 +224,7 @@ class PoliceReportPdf(
         private fun footer(c: Canvas) {
             val p = paint(8f, GRAY)
             c.drawText("$no 쪽", PAGE_W - MARGIN - p.measureText("$no 쪽"), PAGE_H - 24f, p)
-            c.drawText("리포트핏으로 정리 · AI 정리 내용은 참고용", MARGIN, PAGE_H - 24f, p)
+            c.drawText("싹다정리로 정리 · AI 정리 내용은 참고용", MARGIN, PAGE_H - 24f, p)
         }
 
         private fun ensure(h: Float) { if (y + h > PAGE_H - MARGIN) newPage() }
