@@ -13,7 +13,7 @@ import android.widget.TextView
 
 /**
  * 시연용 판매 게시글·판매자 프로필 화면. 채팅방 위쪽 이름(프로필)이나 물건 줄(게시글)을 누르면 열린다.
- * 리포트핏 '다음에 할 일' 2단계([이 화면만 담기])를 시연하려고 만든 가짜 화면이며, 내용은 모두 지어낸 값이다.
+ * 싹다정리 '다음에 할 일' 2단계([이 화면만 담기])를 시연하려고 만든 가짜 화면이며, 내용은 모두 지어낸 값이다.
  */
 class DetailActivity : Activity() {
     private val dp get() = resources.displayMetrics.density

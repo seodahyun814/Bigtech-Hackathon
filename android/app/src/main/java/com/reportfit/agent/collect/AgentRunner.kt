@@ -40,7 +40,13 @@ class AgentRunner(
 
         step("채팅 목록에서 ${who} 대화를 찾는 중")
         val name = target.partner?.let(::norm)
-        val found = host.clickText { t -> if (name != null) norm(t).contains(name) else SUSPICIOUS.containsMatchIn(t) }
+        val pick: (String) -> Boolean = { t -> if (name != null) norm(t).contains(name) else SUSPICIOUS.containsMatchIn(t) }
+        var found = host.clickText(match = pick)
+        // 당근·카카오톡은 첫 화면이 홈·친구 탭이라, 못 찾으면 아래쪽 [채팅] 탭을 눌러 목록을 연 뒤 다시 찾는다
+        if (!found && host.clickText { norm(it) == "채팅" || norm(it).startsWith("채팅탭") }) {
+            delay(1500)
+            found = host.clickText(match = pick)
+        }
         if (!found) return fail("채팅 목록에서 ${who} 대화를 찾지 못했어요. 그 채팅방을 열고 [여기서부터 모으기]를 눌러 주세요.")
         delay(1500)
         if (stopRequested()) return stopped()

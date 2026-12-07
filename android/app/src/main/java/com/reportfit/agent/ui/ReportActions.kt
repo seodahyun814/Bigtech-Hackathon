@@ -36,7 +36,7 @@ fun shareFile(context: Context, file: File, type: String, title: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType(type)
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, if (type == "application/pdf") "사이버사기 피해 신고 자료" else "리포트핏 증거 묶음")
+        .putExtra(Intent.EXTRA_SUBJECT, if (type == "application/pdf") "사이버사기 피해 신고 자료" else "싹다정리 증거 묶음")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(file.name, uri)
     context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

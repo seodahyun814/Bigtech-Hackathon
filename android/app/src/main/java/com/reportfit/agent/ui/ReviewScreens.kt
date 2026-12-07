@@ -107,7 +107,7 @@ fun ReviewScreen(app: AppState) {
             else {
                 PrimaryButton("분석 보내기 · ${kept}개", enabled = kept > 0, icon = R.drawable.ic_sparkle) { send() }
                 Text(
-                    "켜 둔 자료만 리포트핏 서버로 보내요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text3,
+                    "켜 둔 자료만 싹다정리 서버로 보내요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text3,
                     modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
             }

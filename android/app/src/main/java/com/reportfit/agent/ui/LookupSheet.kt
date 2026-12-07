@@ -58,7 +58,7 @@ data class LookupRecord(
 /**
  * 상대방 전화·계좌 사기 이력 조회 도우미.
  * 유료 API·사이트 긁어 오기 없이, 자료에서 찾은 번호를 미리 채워 복사해 주고 경찰청·더치트 조회 화면을 열어 준다.
- * 사용자가 본 결과를 고르면 문서에 넣는다. 리포트핏은 이 번호를 어디에도 보내지 않는다.
+ * 사용자가 본 결과를 고르면 문서에 넣는다. 싹다정리는 이 번호를 어디에도 보내지 않는다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,7 +111,7 @@ fun LookupSheet(app: AppState, onDismiss: () -> Unit) {
                 SecondaryButton("더치트에서 조회 (번호 복사)", icon = R.drawable.ic_eye) { copyAndOpen(THECHEAT_SITE_URL) }
                 ResultChips(cheat) { cheat = it }
             }
-            InfoRow(R.drawable.ic_lock, "조회는 회원님이 직접 해요. 리포트핏은 이 번호를 서버나 다른 곳으로 보내지 않아요.")
+            InfoRow(R.drawable.ic_lock, "조회는 회원님이 직접 해요. 싹다정리는 이 번호를 서버나 다른 곳으로 보내지 않아요.")
             Text("이력이 없어도 안전하다는 뜻은 아니에요. 신고가 아직 안 된 번호일 수 있어요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text3)
             PrimaryButton("조회 결과를 신고 문서에 넣기", icon = R.drawable.ic_check, enabled = phone.isNotBlank() || account.isNotBlank()) {
                 app.lookup = LookupRecord(phone.trim(), account.trim(), police, cheat)
@@ -146,6 +146,6 @@ fun openUrl(context: Context, url: String) {
 
 fun copyText(context: Context, text: String, toast: String = "번호를 복사했어요. 검색창에 붙여 넣으세요.") {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("리포트핏", text))
+    cm.setPrimaryClip(ClipData.newPlainText("싹다정리", text))
     Toast.makeText(context, toast, Toast.LENGTH_SHORT).show()
 }

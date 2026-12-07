@@ -35,10 +35,11 @@ data class AgentTarget(val app: AppProfile, val partner: String?) {
                 else -> null
             }
             if (named != null) return named.takeIf(::installed)
-            // 앱 이름을 말하지 않았으면 깔려 있는 중고거래 앱 → 카카오톡 순으로 고른다(시연용 동네마켓은 디버그 빌드만)
+            // 앱 이름을 말하지 않았으면 깔려 있는 중고거래 앱 → 카카오톡 순으로 고른다.
+            // 디버그 빌드는 시연용 동네마켓을 먼저 고른다(당근은 에뮬레이터에서 보안 검사로 실행되지 않음).
             return buildList {
-                add(AppProfile.DAANGN)
                 if (BuildConfig.DEBUG) add(AppProfile.TESTCHAT)
+                add(AppProfile.DAANGN)
                 add(AppProfile.KAKAO)
             }.firstOrNull(::installed)
         }

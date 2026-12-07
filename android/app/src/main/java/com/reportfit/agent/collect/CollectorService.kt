@@ -43,7 +43,7 @@ class CollectorService : AccessibilityService(), AgentHost {
     private var watchJob: Job? = null
     /** 에이전트가 일하는 동안 오버레이 제목에 쓸 앱 이름 */
     private var missionLabel: String? = null
-    /** 리포트핏으로 돌아간 직후, 뒤늦게 오는 지원 앱 창 이벤트로 오버레이가 다시 뜨지 않게 이 시각까지 무시한다 */
+    /** 싹다정리로 돌아간 직후, 뒤늦게 오는 지원 앱 창 이벤트로 오버레이가 다시 뜨지 않게 이 시각까지 무시한다 */
     private var quietUntil = 0L
     private lateinit var store: CaseStore
 
@@ -129,7 +129,7 @@ class CollectorService : AccessibilityService(), AgentHost {
         }
     }
 
-    /** 말 한마디로 시작한 사건: 에이전트가 앱을 열고, 그 대화방을 찾아, 대화·게시글·프로필을 모은 뒤 리포트핏으로 돌아와 분석을 건다. */
+    /** 말 한마디로 시작한 사건: 에이전트가 앱을 열고, 그 대화방을 찾아, 대화·게시글·프로필을 모은 뒤 싹다정리로 돌아와 분석을 건다. */
     fun runMission(target: AgentTarget) {
         if (job?.isActive == true) return
         stop.set(false)

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 싹다정리 앱 아이콘 앞면: 수갑 고리 + 체크. 500 단위로 그린 로고를 108dp 레이어 가운데에 줄여 넣었다 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="17.75"
+        android:translateY="17.75"
+        android:scaleX="0.145"
+        android:scaleY="0.145">
+        <path
+            android:pathData="M100,280 a130,130 0 1,0 260,0 a130,130 0 1,0 -260,0"
+            android:strokeColor="#D8FF3E"
+            android:strokeWidth="40" />
+        <group android:pivotX="374" android:pivotY="132" android:rotation="-42">
+            <path
+                android:pathData="M329,132 a45,26 0 1,0 90,0 a45,26 0 1,0 -90,0"
+                android:strokeColor="#D8FF3E"
+                android:strokeWidth="18" />
+        </group>
+        <group android:pivotX="438" android:pivotY="68" android:rotation="-42">
+            <path
+                android:pathData="M393,68 a45,26 0 1,0 90,0 a45,26 0 1,0 -90,0"
+                android:strokeColor="#D8FF3E"
+                android:strokeWidth="18" />
+        </group>
+        <group android:pivotX="322" android:pivotY="188" android:rotation="42">
+            <path
+                android:fillColor="#D8FF3E"
+                android:pathData="M299,162 h46 a15,15 0 0,1 15,15 v22 a15,15 0 0,1 -15,15 h-46 a15,15 0 0,1 -15,-15 v-22 a15,15 0 0,1 15,-15z" />
+            <path
+                android:fillColor="#0E1B2E"
+                android:pathData="M311,188 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+        </group>
+        <path
+            android:pathData="M168,282 L217,331 L302,238"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="42"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

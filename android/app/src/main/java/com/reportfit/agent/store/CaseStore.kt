@@ -155,7 +155,7 @@ class CaseStore private constructor(private val context: Context) {
         }
 
         fun hashList(m: EvidenceManifest): String = buildString {
-            appendLine("리포트핏 증거 묶음 · 사건 ${m.caseId} · 만든 시각 ${m.createdAt}")
+            appendLine("싹다정리 증거 묶음 · 사건 ${m.caseId} · 만든 시각 ${m.createdAt}")
             appendLine("각 파일은 저장 직후 SHA-256 해시를 기록했습니다. 파일이 바뀌면 해시가 달라집니다.")
             appendLine()
             m.items.forEach { item ->
