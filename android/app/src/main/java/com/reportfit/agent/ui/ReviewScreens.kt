@@ -289,6 +289,8 @@ fun DraftScreen(app: AppState) {
                 HorizontalDivider(color = Brand.Line)
                 SummaryLink(R.drawable.ic_shield, "증거로 쓸 자료", "${app.notes.size}개") { sheet = "evidence" }
             }
+            HorizontalDivider(color = Brand.Line)
+            SummaryLink(R.drawable.ic_person, "상대방 사기 이력 조회", lookupBadge(app)) { sheet = "lookup" }
         }
     }
 
@@ -309,6 +311,7 @@ fun DraftScreen(app: AppState) {
         }
     }
 
+    if (sheet == "lookup") { LookupSheet(app) { sheet = null }; return }
     sheet?.let { which ->
         val items = remember(case) { case?.items.orEmpty().associateBy { it.id } }
         ModalBottomSheet(onDismissRequest = { sheet = null }, containerColor = Brand.Surface) {
@@ -328,6 +331,15 @@ fun DraftScreen(app: AppState) {
                 }
             }
         }
+    }
+}
+
+private fun lookupBadge(app: AppState): String {
+    val r = app.lookup ?: return "경찰청·더치트"
+    return when {
+        r.anyFound -> "신고 있음"
+        r.anyChecked -> "결과 없음"
+        else -> "기록함"
     }
 }
 

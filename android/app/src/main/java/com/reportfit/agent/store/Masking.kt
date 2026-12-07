@@ -5,6 +5,15 @@ object Masking {
     private val PHONE = Regex("""(?<!\d)01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)""")
     private val ACCOUNT = Regex("""(?<![\d-])\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,6})?(?![\d-])|(?<!\d)\d{10,14}(?!\d)""")
 
+    /** 글에서 휴대폰 번호를 숫자만 남겨 꺼낸다 (더치트 조회 칸 미리 채우기용). */
+    fun phones(text: String): List<String> = PHONE.findAll(text).map { m -> m.value.filter(Char::isDigit) }.distinct().toList()
+
+    /** 글에서 계좌번호로 보이는 숫자를 꺼낸다. 휴대폰 번호와 겹치면 뺀다. */
+    fun accounts(text: String): List<String> {
+        val ph = phones(text).toSet()
+        return ACCOUNT.findAll(text).map { m -> m.value.filter(Char::isDigit) }.filter { it.length in 8..16 && it !in ph }.distinct().toList()
+    }
+
     fun mask(text: String): String = ACCOUNT.replace(PHONE.replace(text) { maskOne(it.value) }) { maskOne(it.value) }
 
     private fun maskOne(v: String): String {

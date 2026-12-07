@@ -7,7 +7,19 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +61,7 @@ fun HomeScreen(app: AppState) {
     var heard by remember { mutableStateOf("") }
     var notFraud by remember { mutableStateOf(false) }
     var replaceWith by remember { mutableStateOf<PendingStart?>(null) }
+    var typing by remember { mutableStateOf(false) }
 
     fun startNew(note: String?) {
         // 사건은 하나만 둔다. 새로 시작하면 이전 사건의 자료를 지워 폰에 남지 않게 한다.
@@ -79,7 +92,7 @@ fun HomeScreen(app: AppState) {
         voice.start()
     }
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) listen() else app.notice = AppNotice("마이크 권한이 없어도 아래 [버튼으로 시작하기]로 쓸 수 있어요.", BannerKind.WARN)
+        if (ok) listen() else app.notice = AppNotice("마이크 권한이 없어도 아래 [글로 적어서 시작하기]로 쓸 수 있어요.", BannerKind.WARN)
     }
     fun onMic() {
         if (listening) { voice.stop(); listening = false; return }
@@ -105,7 +118,8 @@ fun HomeScreen(app: AppState) {
                     }
                 }
             }
-            LinkButton("말 대신 버튼으로 시작하기") { begin(null) }
+            SecondaryButton("글로 적어서 시작하기", icon = R.drawable.ic_chat) { typing = true; notFraud = false }
+            LinkButton("말 없이 버튼으로 시작하기") { begin(null) }
         },
     ) {
         Spacer(Modifier.height(8.dp))
@@ -118,7 +132,7 @@ fun HomeScreen(app: AppState) {
             when {
                 listening && heard.isNotBlank() -> "“$heard”"
                 listening -> "듣고 있어요. 편하게 말씀하세요"
-                else -> "버튼을 누르고 “중고거래 사기 당했어”처럼 말해 보세요"
+                else -> "버튼을 누르고 “중고거래 사기 당했어요”처럼 말하거나 아래에 글로 적어 보세요"
             },
             style = if (listening && heard.isNotBlank()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
             color = if (listening) Brand.Teal600 else Brand.Text2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
@@ -127,10 +141,12 @@ fun HomeScreen(app: AppState) {
             Banner("“$heard” 라고 들었어요. 사기 피해 신고를 도와드리는 앱이에요.", BannerKind.INFO)
             SecondaryButton("이 말로 시작하기") { begin(heard) }
         }
-        if (!voice.isAvailable) Banner("이 기기에서는 음성 인식을 쓸 수 없어요. 아래 버튼으로 시작해 주세요.", BannerKind.WARN)
+        if (!voice.isAvailable) Banner("이 기기에서는 음성 인식을 쓸 수 없어요. 아래 [글로 적어서 시작하기]를 써 주세요.", BannerKind.WARN)
         app.notice?.let { Banner(it.text, it.kind) { app.notice = null } }
         if (BuildConfig.DEBUG) Text("개발 서버 ${BuildConfig.API_BASE_URL}", style = MaterialTheme.typography.bodySmall, color = Brand.Text3)
     }
+
+    if (typing) TypeStartSheet(onDismiss = { typing = false }) { t -> typing = false; heard = t; begin(t) }
 
     replaceWith?.let { pending ->
         AlertDialog(
@@ -144,6 +160,42 @@ fun HomeScreen(app: AppState) {
 }
 
 private data class PendingStart(val note: String?)
+
+/** 말하기 어려운 곳(지하철·사무실)에서 쓰는 글자 입력. 음성과 같은 규칙(IntentRules)으로 사기 신고인지 판단한다. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TypeStartSheet(onDismiss: () -> Unit, onStart: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    var unsure by remember { mutableStateOf(false) }
+    val examples = listOf("중고거래 사기 당했어요", "돈 보냈는데 연락이 안 돼요", "물건 안 보내고 잠수탔어요")
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("어떤 일이 있었나요?", style = MaterialTheme.typography.titleLarge, color = Brand.Navy)
+            Text("한 줄이면 충분해요. 자세한 내용은 자료를 모은 뒤 AI가 정리해요.", style = MaterialTheme.typography.bodyMedium, color = Brand.Text2)
+            OutlinedTextField(
+                value = text, onValueChange = { text = it; unsure = false },
+                placeholder = { Text("예: 중고거래 사기 당했어요") },
+                modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                examples.forEach { ex ->
+                    Box(Modifier.clip(RoundedCornerShape(50)).clickable { text = ex; unsure = false }) { Pill(ex) }
+                }
+            }
+            if (unsure) {
+                Banner("사기 피해 이야기인지 알기 어려워요. 그래도 이 내용으로 시작할 수 있어요.", BannerKind.INFO)
+                SecondaryButton("이 내용으로 시작하기") { onStart(text.trim()) }
+            } else {
+                PrimaryButton("시작하기", enabled = text.isNotBlank()) {
+                    if (IntentRules.isFraudReport(text)) onStart(text.trim()) else unsure = true
+                }
+            }
+        }
+    }
+}
 
 // ---------------- 접근성 고지·동의 (정책상 다른 안내와 합치지 않는 별도 화면) ----------------
 

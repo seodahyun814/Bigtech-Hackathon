@@ -85,6 +85,8 @@ class AppState private constructor(context: Context) {
     var warnings by mutableStateOf(emptyList<String>())
     var extractionMode by mutableStateOf<String?>(null)
     var analysis by mutableStateOf<JsonObject?>(null)
+    /** 사용자가 경찰청·더치트에서 직접 조회하고 적어 둔 결과. 경찰 제출 문서에 함께 넣는다. */
+    var lookup by mutableStateOf<LookupRecord?>(null)
     /** onResume 마다 올라가는 숫자. 접근성 설정을 켜고 돌아왔는지 다시 확인하는 데 쓴다. */
     var resumeTick by mutableIntStateOf(0)
     /** 빠른 설정 타일·바로가기에서 들어왔을 때 첫 화면이 바로 음성 입력을 시작하게 한다. */
@@ -105,7 +107,7 @@ class AppState private constructor(context: Context) {
     }
 
     fun resetCase() {
-        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; notice = null
+        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; notice = null
     }
 
     companion object {
