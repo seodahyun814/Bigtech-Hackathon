@@ -107,12 +107,15 @@ flowchart LR
 - 아이콘 25개(24×24, 선 굵기 2, 색은 코드에서 입힘): mic, back, chevron_right, check, close, edit, lock, no_send, sparkle, device, trash, share, chat, file, image, warning, eye, shield, money, calendar, store, person, text, plus, settings
 - 그림 12개: 큰 장면 240×180(hero, consent, settings, working, empty, done), 선택 카드 96×96(tile_chat/file/photo), 안내 단계 160×120(step_open/button/scroll)
 
-## 7. Figma로 옮기기
+## 7. Figma 파일
 
-Figma MCP(`https://mcp.figma.com/mcp`)는 사용자 계정 로그인(OAuth)이 필요해서 아직 연결하지 않았습니다. 연결 전에는 아래 방법으로 옮깁니다.
+Figma MCP로 만든 파일입니다. 코드(`Theme.kt`, `Components.kt`, SVG)가 원본이고, Figma는 그것을 편집 가능한 레이어로 옮긴 것입니다.
 
-1. Figma에서 새 파일 → `docs/android/design/assets/` 의 SVG를 모두 끌어다 놓습니다(각각 벡터 레이어로 들어옵니다).
-2. §4 표의 색을 Figma 변수(Color variables)로 등록합니다. 이름은 코드와 같게(`Brand/Teal600` 등) 맞추면 개발자와 말이 통합니다.
-3. `docs/android/design/screens/` 의 화면 캡처를 프레임(360×800) 배경에 깔고, 그 위에 컴포넌트를 다시 그리면 됩니다.
+| 파일 | 내용 |
+|---|---|
+| [리포트핏 안드로이드 디자인](https://www.figma.com/design/nHCeiyk0BZhp8AmE0BeUHy) | **01 Foundations** 색·간격·모서리 변수(`ReportFit Tokens`, 변수마다 Compose 이름을 ANDROID 코드 문법으로 기록), 글자 스타일 6개(Noto Sans KR), UX 원칙<br>**02 Components & Assets** 아이콘 25개·그림 12개 컴포넌트, Button(Primary/Secondary/Disabled), StepBar(1~4), Banner(Warn/Ok/Info/Error), ChoiceTile, SummaryRow, ItemRow, StepRow, InfoRow, MicButton<br>**03 Screens** 첫 화면, 접근성 고지·동의, 방법 고르기, 채팅방 안내, 카톡 파일 안내, 확인, 정리, 기다림 (360×800, 모두 컴포넌트 인스턴스) |
+| [화면 흐름 (FigJam)](https://www.figma.com/board/PaxbnD6jBXAyjZ9nakYkPL) | §2 흐름도와 같은 내용 |
 
-Figma MCP를 연결하면 위 흐름도를 FigJam으로 바로 만들고, Figma에서 고친 변수를 코드 토큰과 맞춰 볼 수 있습니다.
+- 결과 화면은 기존 웹 결과 화면을 앱 안 웹뷰로 보여 주므로 Figma에는 그리지 않았습니다.
+- Figma에서 색이나 컴포넌트를 바꾸면 `Theme.kt`·`Components.kt`도 같이 고쳐야 합니다. 변수 이름(`color/brand/teal-600` ↔ `Brand.Teal600`)으로 짝을 찾으세요.
+- 그림·아이콘을 새로 만들 때는 `make_assets.py`를 고친 뒤, 생성된 SVG를 Figma 02 페이지에 다시 올리면 됩니다.
