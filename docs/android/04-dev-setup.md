@@ -71,6 +71,9 @@ cd android; .\gradlew.bat assembleDebug
 | 대상 앱 화면 구조 보기 (해석기 만들 때) | `adb shell uiautomator dump /sdcard/ui.xml` → `adb pull /sdcard/ui.xml` |
 | 패키지 이름 확인 | `adb shell pm list packages \| findstr -i "kakao towneers"` |
 | 접근성 서비스 켜기 (**에뮬레이터·개발 기기 전용**) | `adb shell settings put secure enabled_accessibility_services com.reportfit.agent/.collect.CollectorService` 후 `adb shell settings put secure accessibility_enabled 1` |
+| 두 앱 빌드·설치 | `.\gradlew.bat assembleDebug` 후 `adb install -r -g app\build\outputs\apk\debug\app-debug.apk`, `adb install -r testchat\build\outputs\apk\debug\testchat-debug.apk` |
+| 실기기용 서버 주소로 빌드 | `.\gradlew.bat installDebug -PapiBaseUrl=http://192.168.0.10:8000` |
+| 단위 테스트 (해석기·마스킹·키워드) | 아래 '문제 해결'의 영문 드라이브 방법으로 `.\gradlew.bat :app:testDebugUnitTest` |
 | 앱 로그 | `adb logcat -s ReportFit` |
 | 앱 데이터 초기화 | `adb shell pm clear com.reportfit.agent` |
 
@@ -85,4 +88,7 @@ cd android; .\gradlew.bat assembleDebug
 | `Cannot find a Java installation ... languageVersion=17` | 빌드 스크립트에 JDK 툴체인 고정 | `jvmToolchain(…)` 를 쓰지 말고 `jvmTarget` 만 지정 (현재 설정) |
 | 앱 글자가 상태 표시줄과 겹침 | Android 15+ 기본 전체 화면(edge-to-edge) | Compose 루트에 `safeDrawingPadding()` (현재 적용) |
 | 에뮬레이터에서 서버 연결 실패 | `localhost` 사용 | `10.0.2.2` 사용, 서버가 켜져 있는지 확인 |
+| 단위 테스트가 `ClassNotFoundException: ...ChatParserTest` 로 실패 | 테스트 실행기가 한글 경로의 클래스를 못 찾음 | 영문 드라이브로 잠깐 연결해 실행: `subst R: "C:\…\Bigtech-Hackathon"` → `cd R:\android` → `.\gradlew.bat :app:testDebugUnitTest` (끝나면 `subst R: /d`). 앱 빌드 자체는 한글 경로에서도 됩니다 |
+| 접근성 설정에서 리포트핏이 회색으로 막힘 (Android 13+) | 스토어 밖에서 설치한 앱의 '제한된 설정' | 설정 › 앱 › 리포트핏 › ⋮ › [제한된 설정 허용] 후 다시 켜기 |
+| 오버레이가 안 뜸 | 사건이 없거나 대상 앱이 아님 | 앱에서 [말로/글자로 시작하기] 로 사건을 만든 뒤 대상 앱(디버그는 테스트 채팅) 열기 |
 | 실기기에서 서버 연결 실패 | 서버가 `127.0.0.1` 에만 열림 / 방화벽 | `--host 0.0.0.0`, 방화벽 개인 네트워크 허용 |

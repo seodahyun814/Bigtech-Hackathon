@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 아이콘 길게 누르기 › '사기 신고 준비': 바로 음성 입력으로 시작 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="report_voice"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_report">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.reportfit.agent"
+            android:targetClass="com.reportfit.agent.MainActivity">
+            <extra android:name="route" android:value="voice" />
+        </intent>
+    </shortcut>
+</shortcuts>

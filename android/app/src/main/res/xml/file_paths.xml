@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 증거 묶음 ZIP 을 다른 앱(파일·메일·드라이브)으로 공유할 때만 연다. -->
+<paths>
+    <cache-path name="bundles" path="bundles/" />
+</paths>

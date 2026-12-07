@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">리포트핏</string>
+
+    <!-- 접근성 설정 화면에 그대로 보이는 설명. docs/android/03-policy-privacy.md §3 과 같은 내용으로 유지한다. -->
+    <string name="collector_label">리포트핏 증거 모으기</string>
+    <string name="collector_description">사기 피해 신고를 준비할 때, 당근·카카오톡 채팅 화면에서 사용자가 버튼을 누른 경우에만 화면의 글자를 읽고 화면을 캡처해 이 휴대폰에 저장합니다. 다른 앱의 화면은 읽지 않으며, 자동으로 메시지를 보내거나 버튼을 누르지 않습니다. 저장한 자료는 사용자가 [분석 보내기]를 누를 때만 서버로 보냅니다.</string>
+
+    <string name="overlay_title">리포트핏 · %1$s</string>
+    <string name="overlay_hint">사기 대화가 끝나는 곳(가장 최근 메시지)에서 시작하세요. 위로 넘기며 모읍니다.</string>
+    <string name="overlay_running">모으는 중… 화면 %1$d장 · 메시지 %2$d개</string>
+    <string name="overlay_done">%1$s\n화면 %2$d장 · 메시지 %3$d개</string>
+    <string name="overlay_collect_from_here">여기서부터 모으기</string>
+    <string name="overlay_collect_this_screen">이 화면만 담기</string>
+    <string name="overlay_stop">멈추기</string>
+    <string name="overlay_open_app">리포트핏으로 돌아가기</string>
+    <string name="overlay_close">닫기</string>
+
+    <string name="tile_label">사기 신고 준비</string>
+    <string name="shortcut_report">사기 신고 준비</string>
 </resources>

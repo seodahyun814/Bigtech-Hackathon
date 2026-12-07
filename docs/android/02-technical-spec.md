@@ -290,16 +290,20 @@ filesDir/cases/{case_id}/
 
 ## 7. 프로젝트 구조
 
+> ✅ 구현됨 (2026-12-07). 화면 디자인은 `ui/Theme.kt`(색·글꼴)·`ui/Components.kt`(버튼·카드)·`res/values/overlay.xml`(오버레이 색)에서 바꾼다.
+
 ```
 android/app/src/main/java/com/reportfit/agent/
-├── MainActivity.kt
-├── ui/            # home, consent, guide, review, result (Compose)
-├── voice/         # VoiceTrigger, IntentRules
-├── collect/       # CollectorService, CollectionScript, Overlay, Screenshotter
-│   └── profiles/  # DaangnProfile, KakaoProfile
-├── importer/      # KakaoExportReceiver, GalleryPicker
-├── store/         # CaseStore, Manifest(model), Hashing
-└── net/           # ApiClient, dto
+├── MainActivity.kt          # 화면 전환, 공유·타일·오버레이에서 들어오는 길
+├── ui/                      # Home(음성) · Consent · Guide · Review · Draft · Result(WebView) + AppState, Theme, Components
+├── voice/                   # VoiceTrigger(SpeechRecognizer ko-KR), IntentRules(키워드), ReportTileService(빠른 설정)
+├── collect/                 # CollectorService(접근성), Overlay, CollectionScript, ScreenReader, ChatParser(+ChatMerger, AppProfile)
+├── importer/                # Importer: 카톡 txt·사진 선택기·[공유] 받기
+├── store/                   # CaseStore(폴더·해시·ZIP·삭제), Manifest(모델), Masking
+└── net/                     # ApiClient(OkHttp: extract, analyze)
+android/app/src/main/res/xml/collector_service.xml   # 대상 앱: 당근·카카오톡
+android/app/src/debug/res/xml/collector_service.xml  # 디버그 전용: + 테스트 채팅 앱
+android/testchat/            # 개발·시연용 가짜 채팅 앱 (com.reportfit.testchat, 지어낸 대화)
 backend/
 ├── api/evidence.py          # 🆕 /api/evidence/extract
 ├── schemas/evidence.py      # 🆕 manifest·응답 모델
