@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import com.reportfit.agent.BuildConfig
+import com.reportfit.agent.report.PoliceReportPdf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +68,15 @@ fun ResultScreen(app: AppState) {
     }
 
     var exporting by remember { mutableStateOf(false) }
+    var nextSteps by remember { mutableStateOf(false) }
+    fun exportReport() = scope.launch {
+        if (exporting) return@launch
+        exporting = true
+        runCatching { withContext(Dispatchers.IO) { makeReport(app) } }
+            .onSuccess { nextSteps = true; shareFile(context, it, "application/pdf", "경찰 제출용 문서 저장·공유") }
+            .onFailure { app.notice = AppNotice("문서를 만들지 못했어요: ${it.message}", BannerKind.ERROR) }
+        exporting = false
+    }
     Column(Modifier.fillMaxSize().background(Brand.Bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(end = Space.xl), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { app.route = Route.DRAFT }, modifier = Modifier.padding(start = Space.xs)) {
@@ -103,25 +113,33 @@ fun ResultScreen(app: AppState) {
                 }
             },
         )
+        app.notice?.let { n -> Column(Modifier.padding(horizontal = Space.l).padding(top = Space.s)) { Banner(n.text, n.kind) { app.notice = null } } }
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             SecondaryButton("지우기", Modifier.weight(1f), icon = R.drawable.ic_trash) { confirmDelete = true }
-            PrimaryButton("증거 묶음 저장", Modifier.weight(1.6f), enabled = !exporting, icon = R.drawable.ic_share) {
+            PrimaryButton(if (exporting) "만드는 중…" else "경찰 제출용 문서 만들기", Modifier.weight(2.2f), enabled = !exporting, icon = R.drawable.ic_file) { exportReport() }
+        }
+    }
+
+    if (nextSteps) {
+        NextStepsSheet(
+            app,
+            onDismiss = { nextSteps = false },
+            onShareReport = { exportReport() }, // 조회 결과 등이 바뀌었을 수 있으니 매번 새로 만든다
+            onShareBundle = {
                 scope.launch {
                     val id = app.store.current.value?.caseId ?: return@launch
-                    exporting = true
                     runCatching { withContext(Dispatchers.IO) { app.store.exportBundle(id) } }
-                        .onSuccess { shareBundle(context, it) }
-                    exporting = false
+                        .onSuccess { shareFile(context, it, "application/zip", "증거 원본 묶음 저장·공유") }
                 }
-            }
-        }
+            },
+        )
     }
 
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("모은 자료를 모두 지울까요?") },
-            text = { Text("이 폰에 저장한 캡처·대화 파일·초안이 지워지고 되돌릴 수 없어요. 필요하면 먼저 [증거 묶음 저장]으로 보관하세요.") },
+            text = { Text("이 폰에 저장한 캡처·대화 파일·초안·문서가 지워지고 되돌릴 수 없어요. 필요하면 먼저 [경찰 제출용 문서 만들기]로 저장해 두세요.") },
             confirmButton = {
                 TextButton({
                     confirmDelete = false
@@ -148,15 +166,22 @@ private fun fraudCaseJson(app: AppState): String {
     return obj.toString()
 }
 
-private fun shareBundle(context: Context, file: java.io.File) {
+/** 사건 자료 + 분석 + 더치트 조회 결과로 경찰 제출용 PDF 한 부를 만든다 (폰 안에서만). */
+private fun makeReport(app: AppState): java.io.File {
+    val m = app.store.current.value ?: error("모은 자료가 없어요")
+    return PoliceReportPdf(m, app.draft, app.analysis, app.lookup, { app.store.file(m.caseId, it) }, ::itemTitle)
+        .write(app.store.reportFile(m.caseId))
+}
+
+private fun shareFile(context: Context, file: java.io.File, type: String, title: String) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     val send = Intent(Intent.ACTION_SEND)
-        .setType("application/zip")
+        .setType(type)
         .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, "리포트핏 증거 묶음")
+        .putExtra(Intent.EXTRA_SUBJECT, if (type == "application/pdf") "사이버사기 피해 신고 자료" else "리포트핏 증거 묶음")
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     send.clipData = ClipData.newRawUri(file.name, uri)
-    context.startActivity(Intent.createChooser(send, "증거 묶음 저장·공유").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 private const val EMBED_CSS_JS =

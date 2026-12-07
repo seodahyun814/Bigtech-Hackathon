@@ -97,9 +97,13 @@ class CaseStore private constructor(private val context: Context) {
         return out
     }
 
+    /** 경찰 제출용 문서(PDF)를 둘 곳. 공유(FileProvider bundles/)에 쓰고, 사건을 지우면 함께 지운다. */
+    fun reportFile(caseId: String) = File(File(context.cacheDir, "bundles").apply { mkdirs() }, "reportfit_${caseId}_police.pdf")
+
     fun deleteCase(caseId: String) = synchronized(lock) {
         dir(caseId).deleteRecursively()
         File(context.cacheDir, "bundles/reportfit_$caseId.zip").delete()
+        File(context.cacheDir, "bundles/reportfit_${caseId}_police.pdf").delete()
         if (prefs.getString(KEY_CURRENT, null) == caseId) {
             prefs.edit().remove(KEY_CURRENT).apply()
             _current.value = null
