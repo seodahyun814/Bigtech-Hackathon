@@ -68,11 +68,11 @@ fun ResultScreen(app: AppState) {
     }
 
     var exporting by remember { mutableStateOf(false) }
-    // 문서를 만들어 공유 창을 열고, 돌아오면 '다음에 할 일' 화면이 보이게 한다.
+    // 문서를 만들어 바로 앱 안에서 보여 준다. 문서 화면에서 뒤로 가면 '다음에 할 일'이 보인다.
     fun exportReport() = scope.launch {
         if (exporting) return@launch
         exporting = true
-        if (shareReport(app, context)) { app.reportMade = true; app.route = Route.NEXT }
+        if (openReport(app)) app.reportMade = true
         exporting = false
     }
     Column(Modifier.fillMaxSize().background(Brand.Bg).safeDrawingPadding()) {
