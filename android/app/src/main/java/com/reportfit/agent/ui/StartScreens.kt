@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.reportfit.agent.BuildConfig
 import com.reportfit.agent.R
+import com.reportfit.agent.collect.CollectorService
+import androidx.compose.foundation.layout.size
 import com.reportfit.agent.voice.IntentRules
 import com.reportfit.agent.voice.VoiceTrigger
 
@@ -71,6 +73,7 @@ fun HomeScreen(app: AppState) {
         app.route = Route.METHOD
     }
     fun begin(note: String?) {
+        app.collectReturn = null
         if (app.store.current.value?.items?.isNotEmpty() == true) replaceWith = PendingStart(note) else startNew(note)
     }
 
@@ -99,6 +102,14 @@ fun HomeScreen(app: AppState) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen()
         else mic.launch(Manifest.permission.RECORD_AUDIO)
     }
+    // 첫 화면에서 권한 설정을 하고 돌아왔으면 돌아올 곳 표시를 지운다(이후 수집은 평소처럼 방법 고르기로).
+    LaunchedEffect(Unit) { if (app.collectReturn == Route.HOME) app.collectReturn = null }
+    val collectorOn = remember(app.resumeTick) { CollectorService.isEnabled(context) }
+    fun setupCollector() {
+        // 정책상 동의 화면을 먼저 보여 준다. 이미 동의했으면 켜는 방법 안내로 바로 간다. 켜지면 첫 화면으로 돌아온다.
+        app.collectReturn = Route.HOME
+        app.route = if (app.consentGiven) Route.CHAT_GUIDE else Route.CONSENT
+    }
     // 빠른 설정 타일·바로가기로 들어오면 바로 듣기 시작한다.
     LaunchedEffect(app.autoVoice) { if (app.autoVoice) { app.autoVoice = false; onMic() } }
 
@@ -123,7 +134,7 @@ fun HomeScreen(app: AppState) {
         },
     ) {
         Spacer(Modifier.height(8.dp))
-        Illustration(R.drawable.illus_hero, 190.dp)
+        Illustration(R.drawable.illus_hero, if (collectorOn) 190.dp else 140.dp)
         Title("사기 피해,\n말 한마디로 정리해요", center = true)
         Lead("채팅 속 증거를 대신 모아 신고 자료로 만들어 드려요.", center = true)
         Spacer(Modifier.height(4.dp))
@@ -137,6 +148,25 @@ fun HomeScreen(app: AppState) {
             style = if (listening && heard.isNotBlank()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
             color = if (listening) Brand.Teal600 else Brand.Text2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
+        if (collectorOn) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_check), null, tint = Brand.Ok, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("채팅 모으기 권한이 켜져 있어요", style = MaterialTheme.typography.bodyMedium, color = Brand.Ok)
+            }
+        } else {
+            AppCard(onClick = ::setupCollector) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBadge(R.drawable.ic_settings, bg = Brand.WarnBg, tint = Brand.Warn)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("채팅 모으기 권한 켜기", style = MaterialTheme.typography.titleMedium, color = Brand.Navy)
+                        Text("한 번만 켜 두면 채팅방에서 바로 증거를 모아요.", style = MaterialTheme.typography.bodyMedium, color = Brand.Text2)
+                    }
+                    Icon(painterResource(R.drawable.ic_chevron_right), null, tint = Brand.Text3)
+                }
+            }
+        }
         if (notFraud) {
             Banner("“$heard” 라고 들었어요. 사기 피해 신고를 도와드리는 앱이에요.", BannerKind.INFO)
             SecondaryButton("이 말로 시작하기") { begin(heard) }
