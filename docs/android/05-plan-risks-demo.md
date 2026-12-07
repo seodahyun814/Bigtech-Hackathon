@@ -12,7 +12,7 @@
 | W4 | 앱별 해석기 | DaangnProfile, KakaoProfile + 단위 테스트(덤프 XML 기반) | 앱 | W1 | 1일 |
 | W5 | 대체 경로 | 사진 선택기, 카톡 txt 공유 받기 | 앱 | W2 | 0.5일 |
 | W6 | 음성 시작 | VoiceTrigger, 키워드 규칙, 빠른 설정 타일 | 앱 | W2 | 0.5일 |
-| W7 | 서버 추출 API | `/api/evidence/extract`, chat_history 조립, Claude 추출·검증, 규칙 기반 대체, pytest | **백엔드(본인)** | — | 1.5일 |
+| W7 ✅ | 서버 추출 API | `/api/evidence/extract`, chat_history 조립, Claude 추출·검증, 규칙 기반 대체, pytest | **백엔드(본인)** | — | 1.5일 |
 | W8 | 연결·결과 | ApiClient, 검토 화면, WebView 결과(sessionStorage 주입), 증거 묶음 ZIP | 앱 + 프론트 | W3, W7 | 1일 |
 | W9 | 시연 준비 | 가짜 거래 대화 만들기, 시연 기기 세팅, 대본·예비 영상 | 전원 | W8 | 1일 |
 

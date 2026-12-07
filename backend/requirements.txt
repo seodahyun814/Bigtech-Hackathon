@@ -3,6 +3,7 @@ uvicorn[standard]>=0.30
 pydantic>=2.7
 anthropic>=2.0
 python-dotenv>=1.0
+python-multipart>=0.0.9  # /api/evidence/extract 파일 업로드
 reportlab>=4.2,<5
 # 테스트
 pytest>=8

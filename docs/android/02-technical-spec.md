@@ -217,6 +217,8 @@ filesDir/cases/{case_id}/
 
 ### 5.1 🆕 `POST /api/evidence/extract`
 
+> ✅ 구현됨: `backend/api/evidence.py`, `backend/services/evidence.py`, `backend/schemas/evidence.py`, 테스트 `tests/test_evidence.py`. 실제 Claude로 이미지 1장 + 채팅 3줄 추출에 약 9초.
+
 수집 자료를 기존 `AnalyzeRequest` 형식의 **초안**으로 바꾼다. 분석은 하지 않는다.
 
 **요청** `multipart/form-data`
@@ -252,7 +254,7 @@ filesDir/cases/{case_id}/
 
 1. manifest 검증(Pydantic), 파일 해시 재계산 → manifest 와 다르면 `warnings` 에 기록.
 2. **`chat_history` 는 규칙으로 만든다**: 수집된 메시지 노드와 카톡 txt를 시간순으로 이어 붙인다(LLM이 대화를 지어내지 않게).
-3. Claude 호출(기존 `services/llm.py` 와 같은 방식, `claude-opus-5-5` + Pydantic 구조화 출력): 텍스트 + **텍스트가 없는 이미지만** 이미지 블록으로 보내 `description`, `amount`, `incident_date`, `counterparty_info`, `platform` 과 증거 설명을 받는다.
+3. Claude 호출(기존 `services/llm.py` 의 `parse_structured`, `claude-opus-5-5` + Pydantic 구조화 출력): 텍스트 + **텍스트가 없는 이미지만**(최대 20장) 이미지 블록으로 보내 `description`, `amount`, `incident_date`, `counterparty_info`, `platform`, 증거 설명, **이미지 속 대화 받아쓰기**(`[상대]`/`[나]`)를 받는다. 받아쓴 내용은 `=== 이미지에서 읽은 내용 (항목 파일) ===` 머리글을 붙여 `chat_history` 뒤에 더한다.
 4. **검증**: LLM이 낸 금액·날짜·계좌는 수집 텍스트(또는 이미지에서 읽은 문장)에 실제로 있는지 확인하고, 없으면 버린다(기존 `merge_extracted` 원칙과 동일).
 5. LLM이 없거나 실패하면 규칙 기반(`services/extractor.py`)으로 같은 형식의 초안을 만들고 `extraction_mode: "rule_based"` 로 응답한다.
 
