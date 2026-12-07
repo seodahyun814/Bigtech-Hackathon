@@ -101,7 +101,7 @@ fun LookupSheet(app: AppState, onDismiss: () -> Unit) {
 
             AppCard {
                 Text("① 경찰청 사기 피해 신고 이력", style = MaterialTheme.typography.titleMedium, color = Brand.Navy)
-                Text("경찰에 사기 피해로 신고된 전화·계좌인지 알려 주는 공식 조회예요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text2)
+                Text("경찰에 사기 피해로 신고된 전화·계좌인지 알려 주는 공식 조회예요. 열린 화면에서 [조회하기] › 로그인 › 번호 붙여 넣기 순서로 해요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text2)
                 SecondaryButton("경찰청에서 조회 (번호 복사)", icon = R.drawable.ic_shield) { copyAndOpen(POLICE_LOOKUP_URL) }
                 ResultChips(police) { police = it }
             }
@@ -144,8 +144,8 @@ fun openUrl(context: Context, url: String) {
         .onFailure { Toast.makeText(context, "브라우저를 열지 못했어요.", Toast.LENGTH_SHORT).show() }
 }
 
-private fun copyText(context: Context, text: String) {
+fun copyText(context: Context, text: String, toast: String = "번호를 복사했어요. 검색창에 붙여 넣으세요.") {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("상대방 번호", text))
-    Toast.makeText(context, "번호를 복사했어요. 검색창에 붙여 넣으세요.", Toast.LENGTH_SHORT).show()
+    cm.setPrimaryClip(ClipData.newPlainText("리포트핏", text))
+    Toast.makeText(context, toast, Toast.LENGTH_SHORT).show()
 }

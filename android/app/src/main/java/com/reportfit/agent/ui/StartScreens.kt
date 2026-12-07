@@ -203,7 +203,7 @@ private fun TypeStartSheet(onDismiss: () -> Unit, onStart: (String) -> Unit) {
 fun ConsentScreen(app: AppState) {
     val context = LocalContext.current
     Screen(
-        onBack = { app.route = Route.METHOD },
+        onBack = { app.route = app.collectReturn ?: Route.METHOD },
         bottom = {
             // 두 버튼은 같은 크기. 거절해도 파일·사진 경로로 계속 쓸 수 있다.
             PrimaryButton("동의하고 설정 열기") {
@@ -213,7 +213,7 @@ fun ConsentScreen(app: AppState) {
             }
             SecondaryButton("동의 안 함 · 파일이나 사진으로 올릴게요") {
                 app.consentGiven = false
-                app.route = Route.METHOD
+                app.route = app.collectReturn ?: Route.METHOD
             }
         },
     ) {

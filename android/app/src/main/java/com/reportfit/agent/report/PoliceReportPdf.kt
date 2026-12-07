@@ -24,7 +24,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * 경찰 제출용 문서 한 부(PDF)를 폰에서 만든다. 서버로 다시 보내지 않는다.
- * 사건 개요 · 진술서 초안 · 의심 정황 · 상대방 조회 결과 · 증거 목록(SHA-256) · 대화 기록 · 캡처 화면 · 다음 할 일을 한 파일에 담는다.
+ * 사건 개요 · 진술서 초안 · 의심 정황 · 상대방 조회 결과 · 증거 목록(SHA-256) · 대화 기록 · 캡처 화면을 한 파일에 담는다. 다음에 할 일은 문서가 아니라 앱 화면(NextStepsScreen)에서 안내한다.
  * 경찰에 내는 문서이므로 상대방 계좌·연락처를 가리지 않는다(화면 미리보기만 가린다).
  */
 class PoliceReportPdf(
@@ -47,7 +47,6 @@ class PoliceReportPdf(
             chats(w)
             images(w)
             missing(w)
-            nextSteps(w)
             out.parentFile?.mkdirs()
             out.outputStream().use { w.finish(it) }
         } finally {
@@ -71,7 +70,7 @@ class PoliceReportPdf(
 
     private fun overview(w: Writer) {
         val ex = analysis?.obj("extracted_information")
-        w.heading("1. 사건 개요")
+        w.heading("사건 개요")
         val rows = listOf(
             "피해 유형" to (FRAUD_LABELS[draft.fraudType] ?: draft.fraudType),
             "거래(송금) 일자" to draft.incidentDate.ifBlank { ex?.str("transaction_date").orEmpty() },
@@ -88,7 +87,7 @@ class PoliceReportPdf(
     }
 
     private fun statement(w: Writer) {
-        w.heading("2. 피해 내용 (진술서 초안)")
+        w.heading("피해 내용 (진술서 초안)")
         val st = analysis?.str("statement_draft").orEmpty().ifBlank { draft.description }
         w.text(st.ifBlank { "작성된 내용이 없습니다." }, 10.5f, after = 10f)
     }
@@ -97,7 +96,7 @@ class PoliceReportPdf(
         val summary = analysis?.str("summary").orEmpty()
         val factors = analysis?.arr("suspicious_factors").objs()
         if (summary.isBlank() && factors.isEmpty()) return
-        w.heading("3. 사기로 의심되는 정황")
+        w.heading("사기로 의심되는 정황")
         if (summary.isNotBlank()) w.text(summary, 10.5f, after = 6f)
         factors.forEachIndexed { i, f ->
             w.text("${i + 1}) ${f.str("title")}", 10.5f, bold = true, after = 2f)
@@ -107,7 +106,7 @@ class PoliceReportPdf(
     }
 
     private fun lookupSection(w: Writer) {
-        w.heading("4. 상대방 사기 피해 이력 조회")
+        w.heading("상대방 사기 피해 이력 조회")
         val l = lookup
         if (l == null) {
             w.text("조회하지 않았습니다. 경찰청 '사이버사기 피해 신고 이력 조회'와 더치트(thecheat.co.kr)에서 확인할 수 있습니다.", 10f, color = DARK, after = 8f)
@@ -122,7 +121,7 @@ class PoliceReportPdf(
 
     private fun evidenceList(w: Writer) {
         val items = manifest.items.filterNot { it.excluded }
-        w.heading("5. 증거 목록")
+        w.heading("증거 목록")
         w.text("파일 원본과 해시(SHA-256)는 함께 내는 증거 묶음(zip)의 hashes.txt 와 같습니다. 해시가 같으면 수집 뒤 파일이 바뀌지 않았다는 뜻입니다.", 9f, color = GRAY, after = 6f)
         if (items.isEmpty()) w.text("모은 자료가 없습니다.", 10f, after = 8f)
         items.forEachIndexed { i, it ->
@@ -142,7 +141,7 @@ class PoliceReportPdf(
         val items = manifest.items.filterNot { it.excluded }
         val withChat = items.filter { (it.chat?.messages?.isNotEmpty() == true) || it.kind == EvidenceItem.KAKAO_EXPORT }
         if (withChat.isEmpty()) return
-        w.heading("6. 대화 기록")
+        w.heading("대화 기록")
         withChat.forEach { it ->
             val n = items.indexOf(it) + 1
             w.text("증거 $n. ${itemTitle(it)}" + (it.chat?.counterpart?.let { c -> " · 상대방 $c" } ?: ""), 10.5f, bold = true, after = 4f)
@@ -167,7 +166,7 @@ class PoliceReportPdf(
         val items = manifest.items.filterNot { it.excluded }
         val shots = items.flatMap { it -> it.images.filterNot { img -> img.captureBlocked }.map { img -> it to img } }
         if (shots.isEmpty()) return
-        w.heading("7. 캡처 화면")
+        w.heading("캡처 화면")
         shots.forEachIndexed { i, (item, img) ->
             val bmp = decode(fileOf(img.file)) ?: return@forEachIndexed
             try {
@@ -183,26 +182,10 @@ class PoliceReportPdf(
         val miss = analysis?.arr("missing_information").strs()
         val check = analysis?.arr("evidence_checklist").strs()
         if (miss.isEmpty() && check.isEmpty()) return
-        w.heading("8. 더 챙기면 좋은 자료")
+        w.heading("더 챙기면 좋은 자료")
         miss.forEach { w.text("• 확인 필요: $it", 10f, after = 2f) }
         check.forEach { w.text("• $it", 10f, after = 2f) }
         w.gap(8f)
-    }
-
-    private fun nextSteps(w: Writer) {
-        w.heading("9. 다음에 할 일")
-        val actions = analysis?.obj("action_plan")?.arr("next_actions").objs()
-        if (actions.isEmpty()) {
-            DEFAULT_STEPS.forEachIndexed { i, (t, d) ->
-                w.text("${i + 1}. $t", 10.5f, bold = true, after = 2f)
-                w.text(d, 10f, color = DARK, indent = 14f, after = 5f)
-            }
-        } else actions.forEachIndexed { i, a ->
-            w.text("${i + 1}. [${a.str("when")}] ${a.str("title")}", 10.5f, bold = true, after = 2f)
-            w.text(a.str("detail"), 10f, color = DARK, indent = 14f, after = 1f)
-            val where = listOf(a.str("where"), a.str("source_url")).filter { it.isNotBlank() }.joinToString(" · ")
-            if (where.isNotBlank()) w.text(where, 9f, color = GRAY, indent = 14f, after = 5f)
-        }
     }
 
     private fun kindShort(item: EvidenceItem) = itemTitle(item).substringBefore(" (")
@@ -248,9 +231,12 @@ class PoliceReportPdf(
 
         fun gap(h: Float) { y += h }
 
+        private var section = 0
+
+        /** 내용이 있는 섹션만 차례로 번호를 붙인다 (캡처가 없으면 그 섹션은 빠지고 번호가 건너뛰지 않는다). */
         fun heading(t: String) {
             ensure(60f) // 제목만 쪽 끝에 남지 않게
-            text(t, 14f, bold = true, color = TEAL, after = 6f)
+            text("${++section}. $t", 14f, bold = true, color = TEAL, after = 6f)
         }
 
         fun rule() {
@@ -336,12 +322,6 @@ class PoliceReportPdf(
         private val TEAL = Color.rgb(0x0E, 0x7C, 0x76)
         private val RED = Color.rgb(0xC6, 0x28, 0x28)
         private val LINE = Color.rgb(0xDD, 0xE3, 0xEA)
-
-        val DEFAULT_STEPS = listOf(
-            "경찰에 신고하기" to "경찰청 사이버범죄 신고시스템(ecrm.police.go.kr)에서 온라인으로 신고하거나 가까운 경찰서에 이 문서와 증거 묶음을 가져가세요. 긴급하면 112.",
-            "송금한 은행에 지급정지 요청" to "계좌로 돈을 보냈다면 바로 송금한 은행 고객센터에 연락해 사기 피해를 알리고 지급정지를 요청하세요.",
-            "거래한 곳에 신고" to "당근 등 거래 플랫폼의 신고 기능으로 상대방 계정을 신고하고, 대화방은 지우지 말고 남겨 두세요.",
-        )
 
         private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
         private fun JsonObject.obj(k: String) = this[k] as? JsonObject
