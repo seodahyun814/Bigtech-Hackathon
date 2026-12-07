@@ -94,11 +94,14 @@ fun NextStepsScreen(app: AppState) {
     val items = case?.items.orEmpty()
     val chats = items.count { it.chat?.messages?.isNotEmpty() == true || it.kind == EvidenceItem.KAKAO_EXPORT }
     // 에이전트 캡처를 시작한 뒤 새로 담긴 자료(화면 한 장·대화) 수
-    val newShots = app.captureBaseline?.let { b -> items.drop(b).count { it.kind != EvidenceItem.KAKAO_EXPORT } } ?: 0
+    // 처음 말로 시작했을 때 에이전트가 이미 게시글·프로필(화면 한 장씩)을 담았으면 그것도 센다
+    val newShots = app.captureBaseline?.let { b -> items.drop(b).count { it.kind != EvidenceItem.KAKAO_EXPORT } }
+        ?: items.count { it.kind == EvidenceItem.SINGLE_SCREEN }
     val profile = when {
         "당근" in facts.platform -> AppProfile.DAANGN
         "카카오" in facts.platform || "카톡" in facts.platform -> AppProfile.KAKAO
-        else -> null
+        // 말로 앱 이름을 안 했으면, 이미 모은 자료가 나온 채팅 앱을 다시 연다
+        else -> items.firstNotNullOfOrNull { AppProfile.of(it.sourceApp) }
     }
     val where = profile?.label ?: facts.platform.ifBlank { "거래한 앱" }
 

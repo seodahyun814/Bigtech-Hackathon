@@ -115,6 +115,10 @@ fun ChatGuideScreen(app: AppState) {
     val collecting by Collection.state.collectAsState()
 
     // 첫 화면의 [채팅 모으기 권한 켜기]로 왔으면, 켜진 걸 확인하는 즉시 첫 화면으로 돌려보낸다.
+    // 말로 시작했는데 권한이 없어 여기로 왔다면, 켜지자마자 에이전트가 이어서 모은다
+    if (a11yOn && app.pendingMission != null) {
+        LaunchedEffect(Unit) { resumePendingAgent(app) }
+    }
     if (a11yOn && app.collectReturn == Route.HOME) {
         LaunchedEffect(Unit) {
             app.notice = AppNotice("채팅 모으기 권한을 켰어요. 이제 사기 당했을 때 채팅방에서 바로 모을 수 있어요.", BannerKind.OK)
@@ -157,7 +161,7 @@ fun ChatGuideScreen(app: AppState) {
     val apps = buildList {
         add(AppProfile.DAANGN); add(AppProfile.KAKAO)
         if (BuildConfig.DEBUG) add(AppProfile.TESTCHAT)
-    }
+    }.sortedByDescending { context.packageManager.getLaunchIntentForPackage(it.packageName) != null } // 설치된 앱을 위로
     Screen(
         step = 1,
         onBack = { app.route = app.collectReturn ?: Route.METHOD },

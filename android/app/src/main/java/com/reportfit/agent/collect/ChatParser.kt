@@ -151,7 +151,7 @@ data class AppProfile(
         // TODO(W1): 실제 기기에서 당근·카카오톡 화면을 덤프해 비율을 조정한다.
         val DAANGN = AppProfile("com.towneers.www", "당근", true)
         val KAKAO = AppProfile("com.kakao.talk", "카카오톡", false)
-        val TESTCHAT = AppProfile("com.reportfit.testchat", "테스트 채팅", false)
+        val TESTCHAT = AppProfile("com.reportfit.testchat", "동네마켓", true) // 시연용 가짜 중고거래 앱
 
         fun of(pkg: String?): AppProfile? = listOf(DAANGN, KAKAO, TESTCHAT).firstOrNull { it.packageName == pkg }
     }

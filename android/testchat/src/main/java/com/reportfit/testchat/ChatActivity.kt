@@ -1,6 +1,7 @@
 package com.reportfit.testchat
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -22,44 +23,8 @@ import android.widget.TextView
  * 등장 인물·계좌·전화번호는 모두 지어낸 값이다.
  */
 class ChatActivity : Activity() {
-    private sealed interface Row
-    private data class DateRow(val label: String) : Row
-    private data class Msg(val me: Boolean, val text: String, val time: String) : Row
-
-    private val rows = mutableListOf<Row>(
-        DateRow("2026년 12월 4일 목요일"),
-        Msg(false, "안녕하세요 아이패드 미니 6 구매 문의 주셨죠?", "오후 7:02"),
-        Msg(true, "네 아직 판매 중인가요?", "오후 7:03"),
-        Msg(false, "네 판매 중이에요. 사용감 거의 없고 박스 풀구성입니다", "오후 7:03"),
-        Msg(true, "배터리 성능은 어느 정도인가요?", "오후 7:05"),
-        Msg(false, "93%입니다. 케이스 끼워서 써서 흠집 없어요", "오후 7:06"),
-        Msg(true, "직거래 가능할까요? 저는 수원이에요", "오후 7:08"),
-        Msg(false, "제가 지방이라 직거래는 어렵고 택배로 보내드려요", "오후 7:09"),
-        Msg(true, "그럼 안전결제로 할게요", "오후 7:10"),
-        Msg(false, "안전결제는 수수료 때문에 안 돼요. 계좌로 보내주시면 바로 발송해요", "오후 7:11"),
-        Msg(false, "다른 분도 연락 와서 오늘 입금하시는 분께 드리려고요", "오후 7:11"),
-        Msg(true, "음 조금 불안한데요", "오후 7:13"),
-        Msg(false, "걱정되시면 제 신분증 사진 보내드릴게요. 거래 많이 해봤어요", "오후 7:14"),
-        Msg(true, "알겠습니다. 가격은 45만원 맞죠?", "오후 7:16"),
-        Msg(false, "네 45만원이요. 국민 123456-01-234567 예금주 김판매 입니다", "오후 7:17"),
-        Msg(false, "연락처는 010-1234-5678 이에요", "오후 7:17"),
-        Msg(true, "45만원 입금했습니다", "오후 7:25"),
-        Msg(true, "입금자명 이구매 입니다", "오후 7:25"),
-        Msg(false, "확인했습니다. 내일 오전에 편의점 택배로 보낼게요", "오후 7:31"),
-        Msg(true, "송장번호 꼭 보내주세요", "오후 7:32"),
-        Msg(false, "네네", "오후 7:32"),
-        DateRow("2026년 12월 5일 금요일"),
-        Msg(true, "안녕하세요 발송하셨나요?", "오후 1:10"),
-        Msg(true, "송장번호 부탁드려요", "오후 3:42"),
-        Msg(false, "오늘 바빠서 내일 보내드릴게요", "오후 6:20"),
-        Msg(true, "어제 오전에 보내주신다고 하셨잖아요", "오후 6:21"),
-        Msg(true, "그럼 내일은 꼭 보내주세요", "오후 6:22"),
-        DateRow("2026년 12월 6일 토요일"),
-        Msg(true, "오늘 발송하시는 거 맞죠?", "오전 10:05"),
-        Msg(true, "전화도 안 받으시네요", "오후 2:30"),
-        Msg(true, "답장 없으시면 환불해 주세요", "오후 5:12"),
-        Msg(true, "계속 연락이 안 되면 신고하겠습니다", "오후 9:40"),
-    )
+    private val chat by lazy { Conversations.find(intent.getStringExtra(EXTRA_PARTNER)) }
+    private val rows by lazy { chat.rows.toMutableList() }
 
     private lateinit var list: ListView
     private val adapter = object : BaseAdapter() {
@@ -94,8 +59,15 @@ class ChatActivity : Activity() {
             setPadding(px(16), px(10), px(16), px(10))
             setBackgroundColor(Color.parseColor("#FAFAFA"))
         }
-        header.addView(TextView(this).apply { text = "판매왕123"; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.BLACK) })
-        header.addView(TextView(this).apply { text = "아이패드 미니 6세대 64GB · 450,000원"; textSize = 13f; setTextColor(Color.DKGRAY) })
+        // 이름을 누르면 판매자 프로필, 물건 줄을 누르면 판매 게시글이 열린다 (시연용)
+        header.addView(TextView(this).apply {
+            text = chat.partner; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.BLACK)
+            setOnClickListener { if (chat.scam) open(DetailActivity.KIND_PROFILE) }
+        })
+        header.addView(TextView(this).apply {
+            text = "${chat.item} · ${chat.price}  ›"; textSize = 13f; setTextColor(Color.DKGRAY)
+            setOnClickListener { if (chat.scam) open(DetailActivity.KIND_POST) }
+        })
         root.addView(header)
 
         list = ListView(this).apply {
@@ -127,6 +99,8 @@ class ChatActivity : Activity() {
         root.addView(footer)
         setContentView(root)
     }
+
+    private fun open(kind: String) = startActivity(Intent(this, DetailActivity::class.java).putExtra(DetailActivity.EXTRA_KIND, kind))
 
     private fun dateView(r: DateRow) = LinearLayout(this).apply {
         gravity = Gravity.CENTER
@@ -163,5 +137,9 @@ class ChatActivity : Activity() {
             setPadding(px(6), 0, px(6), 0)
         }
         if (m.me) { addView(time); addView(bubble) } else { addView(bubble); addView(time) }
+    }
+
+    companion object {
+        const val EXTRA_PARTNER = "partner"
     }
 }

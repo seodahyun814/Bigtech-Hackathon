@@ -113,7 +113,7 @@ fun ResultScreen(app: AppState) {
         )
         app.notice?.let { n -> Column(Modifier.padding(horizontal = Space.l).padding(top = Space.s)) { Banner(n.text, n.kind) { app.notice = null } } }
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            SecondaryButton("지우기", Modifier.weight(1f), icon = R.drawable.ic_trash) { confirmDelete = true }
+            SecondaryButton("지우기", Modifier.weight(1f)) { confirmDelete = true }
             if (app.reportMade) PrimaryButton("다음에 할 일 보기", Modifier.weight(2.2f), icon = R.drawable.ic_chevron_right) { app.route = Route.NEXT }
             else PrimaryButton(if (exporting) "만드는 중…" else "경찰 제출용 문서 만들기", Modifier.weight(2.2f), enabled = !exporting, icon = R.drawable.ic_file) { exportReport() }
         }

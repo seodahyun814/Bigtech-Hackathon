@@ -30,6 +30,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +96,8 @@ fun ReviewScreen(app: AppState) {
             .onFailure { app.notice = AppNotice(it.message ?: "서버에 보내지 못했어요. 인터넷 연결을 확인해 주세요.", BannerKind.ERROR) }
         app.working = null
     }
+    // 에이전트가 모으고 돌아왔으면 버튼을 기다리지 않고 바로 정리한다
+    LaunchedEffect(app.autoExtract) { if (app.autoExtract) { app.autoExtract = false; send() } }
 
     Screen(
         step = 2,
