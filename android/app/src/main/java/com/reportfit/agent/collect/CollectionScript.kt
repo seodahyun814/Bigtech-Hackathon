@@ -14,7 +14,8 @@ import android.os.SystemClock
 object Collection {
     sealed interface State {
         data object Idle : State
-        data class Running(val pages: Int, val messages: Int) : State
+        /** [step] 이 있으면 에이전트가 지금 하는 일(예: "채팅 목록에서 ○○ 대화를 찾는 중") */
+        data class Running(val pages: Int, val messages: Int, val step: String? = null) : State
         data class Done(val pages: Int, val messages: Int, val reason: String) : State
         data class Failed(val message: String) : State
     }

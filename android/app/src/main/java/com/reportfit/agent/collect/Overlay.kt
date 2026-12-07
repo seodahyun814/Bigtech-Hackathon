@@ -45,7 +45,8 @@ class Overlay(private val context: Context, private val actions: Actions) {
         val done = state is Collection.State.Done || state is Collection.State.Failed
         status.text = when (state) {
             Collection.State.Idle -> context.getString(R.string.overlay_hint)
-            is Collection.State.Running -> context.getString(R.string.overlay_running, state.pages, state.messages)
+            is Collection.State.Running -> state.step?.let { context.getString(R.string.overlay_agent_step, it) }
+                ?: context.getString(R.string.overlay_running, state.pages, state.messages)
             is Collection.State.Done -> context.getString(R.string.overlay_done, state.reason, state.pages, state.messages)
             is Collection.State.Failed -> state.message
         }

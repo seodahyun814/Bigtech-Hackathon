@@ -31,15 +31,20 @@ import kotlin.coroutines.resume
 
 /**
  * 채팅 화면 수집 서비스. res/xml/collector_service.xml 의 packageNames(당근·카카오톡)에서만 동작한다.
- * 사건이 진행 중이고 지원 앱이 앞에 있을 때만 오버레이 버튼을 보여 주고, 사용자가 누른 동작만 실행한다.
+ * 사건이 진행 중이고 지원 앱이 앞에 있을 때만 오버레이 버튼을 보여 준다.
+ * 사용자가 "○○한테 사기당했어요"라고 말해 사건을 시작하면 [runMission] 으로 에이전트가 그 대화만 찾아 모은다(AgentRunner).
  */
-class CollectorService : AccessibilityService(), CollectorHost {
+class CollectorService : AccessibilityService(), AgentHost {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val foreground = MutableStateFlow<String?>(null)
     private val stop = AtomicBoolean(false)
     private var overlay: Overlay? = null
     private var job: Job? = null
     private var watchJob: Job? = null
+    /** 에이전트가 일하는 동안 오버레이 제목에 쓸 앱 이름 */
+    private var missionLabel: String? = null
+    /** 리포트핏으로 돌아간 직후, 뒤늦게 오는 지원 앱 창 이벤트로 오버레이가 다시 뜨지 않게 이 시각까지 무시한다 */
+    private var quietUntil = 0L
     private lateinit var store: CaseStore
 
     override val foregroundPackage: String? get() = foreground.value
@@ -65,6 +70,7 @@ class CollectorService : AccessibilityService(), CollectorHost {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (android.os.SystemClock.uptimeMillis() < quietUntil) return
         if (AppProfile.of(pkg) != null) foreground.value = pkg
     }
 
@@ -82,7 +88,7 @@ class CollectorService : AccessibilityService(), CollectorHost {
         val running = state is Collection.State.Running
         val profile = AppProfile.of(pkg)
         if (running || (caseActive && profile != null)) {
-            ov.show(profile?.label ?: "", state)
+            ov.show(profile?.label ?: missionLabel ?: getString(com.reportfit.agent.R.string.overlay_agent_title), state)
             watchForeground()
         } else {
             ov.hide()
@@ -99,6 +105,7 @@ class CollectorService : AccessibilityService(), CollectorHost {
             var misses = 0
             while (isActive && overlay?.isShowing == true) {
                 delay(1000)
+                if (overlay?.isShowing != true || android.os.SystemClock.uptimeMillis() < quietUntil) break
                 if (Collection.state.value is Collection.State.Running) { misses = 0; continue }
                 val pkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
                 if (pkg != null && AppProfile.of(pkg) != null) {
@@ -122,15 +129,69 @@ class CollectorService : AccessibilityService(), CollectorHost {
         }
     }
 
-    private fun openReview() {
+    /** 말 한마디로 시작한 사건: 에이전트가 앱을 열고, 그 대화방을 찾아, 대화·게시글·프로필을 모은 뒤 리포트핏으로 돌아와 분석을 건다. */
+    fun runMission(target: AgentTarget) {
+        if (job?.isActive == true) return
+        stop.set(false)
+        missionLabel = target.app.label
+        job = scope.launch {
+            val ok = runCatching { AgentRunner(this@CollectorService, store, target) { stop.get() }.run() }
+                .onFailure { Collection.set(Collection.State.Failed(it.message ?: "에이전트가 일하다 문제가 생겼어요")) }
+                .getOrDefault(false)
+            missionLabel = null
+            if (ok) {
+                val chats = store.current.value?.items?.count { !it.excluded } ?: 0
+                Collection.set(Collection.State.Done(0, 0, "에이전트가 자료 ${chats}개를 모았어요"))
+                delay(900)
+                openReview(MainActivity.ROUTE_AGENT_DONE)
+            }
+        }
+    }
+
+    private fun openReview(route: String = MainActivity.ROUTE_GUIDE) {
+        quietUntil = android.os.SystemClock.uptimeMillis() + 2500
+        watchJob?.cancel()
         foreground.value = null
         Collection.set(Collection.State.Idle)
         startActivity(
             Intent(this, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_ROUTE, MainActivity.ROUTE_GUIDE)
+                .putExtra(MainActivity.EXTRA_ROUTE, route)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
     }
+
+    // ---- AgentHost ----
+
+    override fun launch(packageName: String): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        // 앱이 마지막으로 보던 화면이 아니라 첫 화면(채팅 목록)부터 열리게 한다
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        return true
+    }
+
+    override suspend fun clickText(maxTop: Int?, match: (String) -> Boolean): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val r = android.graphics.Rect()
+        var hit: AccessibilityNodeInfo? = null
+        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+            if (hit != null || depth > 40 || !n.isVisibleToUser) return
+            n.getBoundsInScreen(r)
+            val text = n.text?.toString() ?: n.contentDescription?.toString()
+            if (!text.isNullOrBlank() && (maxTop == null || r.top < maxTop) && match(text)) { hit = n; return }
+            for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1) }
+        }
+        walk(root, 0)
+        val node = hit ?: return false
+        // 글자 자체가 눌리지 않으면 눌리는 부모(목록의 한 줄 등)를 누른다
+        var c: AccessibilityNodeInfo? = node
+        while (c != null && !c.isClickable) c = c.parent
+        if (c?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+        node.getBoundsInScreen(r)
+        val tap = Path().apply { moveTo(r.exactCenterX(), r.exactCenterY()) }
+        return dispatch(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(tap, 0, 60)).build())
+    }
+
+    override fun back() { performGlobalAction(GLOBAL_ACTION_BACK) }
 
     // ---- CollectorHost ----
 

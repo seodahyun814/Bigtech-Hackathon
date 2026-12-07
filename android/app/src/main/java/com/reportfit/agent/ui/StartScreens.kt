@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.reportfit.agent.BuildConfig
 import com.reportfit.agent.R
+import com.reportfit.agent.collect.AgentTarget
 import com.reportfit.agent.collect.CollectorService
 import androidx.compose.foundation.layout.size
 import com.reportfit.agent.voice.IntentRules
@@ -70,7 +71,9 @@ fun HomeScreen(app: AppState) {
         app.store.current.value?.caseId?.let(app.store::deleteCase)
         app.resetCase()
         app.store.start(note)
-        app.route = Route.METHOD
+        // 말에서 앱·상대를 알 수 있으면 에이전트가 바로 찾아 모은다. 모르면 모으는 방법을 고르게 한다.
+        val target = note?.let { AgentTarget.from(context, it) }
+        if (target != null) launchAgent(app, target) else app.route = Route.METHOD
     }
     fun begin(note: String?) {
         app.collectReturn = null
@@ -236,13 +239,16 @@ fun ConsentScreen(app: AppState) {
         onBack = { app.route = app.collectReturn ?: Route.METHOD },
         bottom = {
             // 두 버튼은 같은 크기. 거절해도 파일·사진 경로로 계속 쓸 수 있다.
-            PrimaryButton("동의하고 설정 열기") {
+            // 권한이 이미 켜져 있고 말로 시작한 일이 있으면 설정을 거치지 않고 바로 에이전트가 시작한다
+            val pending = app.pendingMission
+            val ready = pending != null && CollectorService.instance != null
+            PrimaryButton(if (ready) "동의하고 시작하기" else "동의하고 설정 열기") {
                 app.consentGiven = true
-                app.route = Route.CHAT_GUIDE
-                openAccessibilitySettings(context)
+                if (ready) launchAgent(app, pending!!) else { app.route = Route.CHAT_GUIDE; openAccessibilitySettings(context) }
             }
             SecondaryButton("동의 안 함 · 파일이나 사진으로 올릴게요") {
                 app.consentGiven = false
+                app.pendingMission = null
                 app.route = app.collectReturn ?: Route.METHOD
             }
         },
@@ -251,12 +257,12 @@ fun ConsentScreen(app: AppState) {
         Title("채팅을 대신 모으려면\n권한이 필요해요")
         Lead("리포트핏은 접근성 서비스를 이렇게만 써요.")
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            InfoRow(R.drawable.ic_eye, "회원님이 [여기서부터 모으기]를 누른 채팅방에서만 글자를 읽고 화면을 캡처해요.")
-            InfoRow(R.drawable.ic_chat, "대상 앱은 당근·카카오톡뿐이에요. 다른 앱 화면은 읽지 않아요.")
-            InfoRow(R.drawable.ic_device, "모은 자료는 이 폰에만 저장되고, [분석 보내기]를 눌렀을 때만 리포트핏 서버로 보내요.")
+            InfoRow(R.drawable.ic_eye, "회원님이 사기 피해를 말한 뒤에만, 그 상대와의 채팅방·거래 게시글·상대 프로필의 글자를 읽고 화면을 캡처해요.")
+            InfoRow(R.drawable.ic_chat, "대상 앱은 당근·카카오톡뿐이에요. 채팅방을 찾을 때 목록을 훑어보지만 다른 대화방은 열지 않아요.")
+            InfoRow(R.drawable.ic_device, "모은 자료는 이 폰에 저장하고, 다 모으면 정리를 위해 리포트핏 서버로 보내요.")
             InfoRow(R.drawable.ic_sparkle, "서버는 신고 자료를 만들려고 AI(Anthropic Claude)로 분석하고, 끝나면 원본을 저장하지 않아요.")
-            InfoRow(R.drawable.ic_no_send, "회원님 대신 메시지를 보내거나 결제·송금 버튼을 누르지 않아요.")
-            InfoRow(R.drawable.ic_trash, "권한은 설정에서 언제든 끄고, 모은 자료는 앱에서 언제든 지울 수 있어요.")
+            InfoRow(R.drawable.ic_no_send, "채팅방·게시글·프로필을 여는 것만 해요. 메시지를 보내거나 결제·송금 버튼은 누르지 않아요.")
+            InfoRow(R.drawable.ic_trash, "모으는 중에도 화면 오른쪽 [멈추기]로 멈출 수 있고, 권한과 모은 자료는 언제든 끄고 지울 수 있어요.")
         }
     }
 }

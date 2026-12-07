@@ -97,6 +97,10 @@ class AppState private constructor(context: Context) {
     var reportMade by mutableStateOf(false)
     /** onResume 마다 올라가는 숫자. 접근성 설정을 켜고 돌아왔는지 다시 확인하는 데 쓴다. */
     var resumeTick by mutableIntStateOf(0)
+    /** 에이전트가 자료를 다 모으고 돌아오면 true. 자료 확인 화면이 바로 AI 정리를 시작한다. */
+    var autoExtract by mutableStateOf(false)
+    /** 말로 시작했지만 아직 동의·권한이 없어 기다리는 에이전트 일. 권한이 켜지면 바로 시작한다. */
+    var pendingMission by mutableStateOf<com.reportfit.agent.collect.AgentTarget?>(null)
     /** 빠른 설정 타일·바로가기에서 들어왔을 때 첫 화면이 바로 음성 입력을 시작하게 한다. */
     var autoVoice by mutableStateOf(false)
 
@@ -115,7 +119,7 @@ class AppState private constructor(context: Context) {
     }
 
     fun resetCase() {
-        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; collectReturn = null; captureBaseline = null; doneSteps = emptySet(); reportMade = false; notice = null
+        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; collectReturn = null; captureBaseline = null; doneSteps = emptySet(); reportMade = false; notice = null; autoExtract = false; pendingMission = null
     }
 
     companion object {
