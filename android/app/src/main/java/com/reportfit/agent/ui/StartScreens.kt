@@ -46,7 +46,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.reportfit.agent.BuildConfig
 import com.reportfit.agent.R
 import com.reportfit.agent.collect.AgentTarget
 import com.reportfit.agent.collect.CollectorService
@@ -176,7 +175,6 @@ fun HomeScreen(app: AppState) {
         }
         if (!voice.isAvailable) Banner("이 기기에서는 음성 인식을 쓸 수 없어요. 아래 [글로 적어서 시작하기]를 써 주세요.", BannerKind.WARN)
         app.notice?.let { Banner(it.text, it.kind) { app.notice = null } }
-        if (BuildConfig.DEBUG) Text("개발 서버 ${BuildConfig.API_BASE_URL}", style = MaterialTheme.typography.bodySmall, color = Brand.Text3)
     }
 
     if (typing) TypeStartSheet(onDismiss = { typing = false }) { t -> typing = false; heard = t; begin(t) }

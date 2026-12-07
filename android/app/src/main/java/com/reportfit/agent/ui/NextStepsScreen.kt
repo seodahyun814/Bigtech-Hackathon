@@ -123,14 +123,14 @@ fun NextStepsScreen(app: AppState) {
             else -> app.route = Route.CHAT_GUIDE
         }
     }
-    fun export() = app.scope.launch { busy = true; shareReport(app, context); busy = false }
+    fun export() = app.scope.launch { busy = true; openReport(app); busy = false }
 
     Screen(
         onBack = { app.collectReturn = null; app.route = Route.RESULT },
         bottom = {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
                 SecondaryButton("원본 zip", Modifier.weight(1f)) { app.scope.launch { shareBundle(app, context) } }
-                PrimaryButton(if (busy) "만드는 중…" else "경찰 제출용 문서 저장", Modifier.weight(2f), enabled = !busy, icon = R.drawable.ic_file) { export() }
+                PrimaryButton(if (busy) "만드는 중…" else "경찰 제출용 문서 보기", Modifier.weight(2f), enabled = !busy, icon = R.drawable.ic_file) { export() }
             }
         },
     ) {

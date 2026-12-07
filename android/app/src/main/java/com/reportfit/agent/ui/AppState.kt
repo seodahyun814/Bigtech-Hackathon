@@ -21,7 +21,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-enum class Route { HOME, CONSENT, METHOD, CHAT_GUIDE, KAKAO_GUIDE, REVIEW, DRAFT, RESULT, NEXT }
+enum class Route { HOME, CONSENT, METHOD, CHAT_GUIDE, KAKAO_GUIDE, REVIEW, DRAFT, RESULT, NEXT, REPORT }
 
 /** 오래 걸리는 작업. 진행 중이면 화면 전체를 기다림 화면으로 바꾼다. */
 enum class Working { IMPORT, EXTRACT, ANALYZE }
@@ -95,6 +95,8 @@ class AppState private constructor(context: Context) {
     var doneSteps by mutableStateOf(emptySet<String>())
     /** 경찰 제출용 문서를 한 번 만들었는지. 만든 뒤에는 결과 화면에서 바로 '다음에 할 일'로 간다. */
     var reportMade by mutableStateOf(false)
+    /** 마지막으로 만든 경찰 제출용 문서. 문서 보기 화면이 이 파일을 그린다. */
+    var reportFile by mutableStateOf<java.io.File?>(null)
     /** onResume 마다 올라가는 숫자. 접근성 설정을 켜고 돌아왔는지 다시 확인하는 데 쓴다. */
     var resumeTick by mutableIntStateOf(0)
     /** 에이전트가 자료를 다 모으고 돌아오면 true. 자료 확인 화면이 바로 AI 정리를 시작한다. */
@@ -119,7 +121,7 @@ class AppState private constructor(context: Context) {
     }
 
     fun resetCase() {
-        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; collectReturn = null; captureBaseline = null; doneSteps = emptySet(); reportMade = false; notice = null; autoExtract = false; pendingMission = null
+        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; lookup = null; collectReturn = null; captureBaseline = null; doneSteps = emptySet(); reportMade = false; reportFile = null; notice = null; autoExtract = false; pendingMission = null
     }
 
     companion object {

@@ -23,6 +23,7 @@ import com.reportfit.agent.ui.HomeScreen
 import com.reportfit.agent.ui.KakaoGuideScreen
 import com.reportfit.agent.ui.MethodScreen
 import com.reportfit.agent.ui.NextStepsScreen
+import com.reportfit.agent.ui.ReportScreen
 import com.reportfit.agent.ui.Working
 import com.reportfit.agent.ui.ReportFitTheme
 import com.reportfit.agent.ui.ResultScreen
@@ -108,6 +109,7 @@ private fun AppRoot(app: AppState) {
         Route.CONSENT, Route.CHAT_GUIDE -> app.collectReturn ?: Route.METHOD
         Route.KAKAO_GUIDE, Route.REVIEW -> Route.METHOD
         Route.NEXT -> Route.RESULT
+        Route.REPORT -> Route.NEXT
         Route.METHOD -> Route.HOME
         Route.DRAFT -> Route.REVIEW
         Route.HOME, Route.RESULT -> null // 결과 화면은 웹뷰 뒤로 가기를 따로 처리한다
@@ -123,5 +125,6 @@ private fun AppRoot(app: AppState) {
         Route.DRAFT -> DraftScreen(app)
         Route.RESULT -> ResultScreen(app)
         Route.NEXT -> NextStepsScreen(app)
+        Route.REPORT -> ReportScreen(app)
     }
 }

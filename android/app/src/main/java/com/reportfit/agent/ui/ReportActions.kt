@@ -16,12 +16,14 @@ fun makeReport(app: AppState): File {
         .write(app.store.reportFile(m.caseId))
 }
 
-/** 문서를 새로 만들어(그사이 담은 캡처·조회 기록 반영) 공유 창을 연다. 실패하면 안내 띠를 띄우고 false. */
-suspend fun shareReport(app: AppState, context: Context): Boolean =
+/** 문서를 새로 만들어(그사이 담은 캡처·조회 기록 반영) 앱 안 문서 보기 화면으로 바로 연다. 실패하면 안내 띠를 띄우고 false. */
+suspend fun openReport(app: AppState): Boolean =
     runCatching { withContext(Dispatchers.IO) { makeReport(app) } }
-        .onSuccess { shareFile(context, it, "application/pdf", "경찰 제출용 문서 저장·공유") }
+        .onSuccess { app.reportFile = it; app.route = Route.REPORT }
         .onFailure { app.notice = AppNotice("문서를 만들지 못했어요: ${it.message}", BannerKind.ERROR) }
         .isSuccess
+
+fun shareReport(context: Context, file: File) = shareFile(context, file, "application/pdf", "경찰 제출용 문서 저장·공유")
 
 /** 원본 캡처·대화 파일·해시 목록 ZIP 을 공유한다. */
 suspend fun shareBundle(app: AppState, context: Context) {
