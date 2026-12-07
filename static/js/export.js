@@ -10,9 +10,10 @@ const csvCell=value=>{let s=String(value??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.te
 export function exportSnapshot({payload,result,platform,checked,textarea,isDemo=false,isSimple=false}){
   const timeline=read('fraud_timeline',{}),events=Array.isArray(timeline.events)?timeline.events:[],answers=timeline.answers||{},progress=read('fraud_response_progress',{}),selected=new Set([...checked.querySelectorAll('input[data-evidence]:checked')].map(x=>x.value));
   const evidence=(Array.isArray(result.evidence_checklist)?result.evidence_checklist:[]).map((name,i)=>({id:`evidence-${i}`,name:String(name),type:result.evidence_metadata?.[i]?.type||'미분류',description:result.evidence_metadata?.[i]?.description||'',source:result.evidence_metadata?.[i]?.source||'',collected:selected.has(String(name))}));
-  const context=[payload.description,payload.chat_history].filter(x=>typeof x==='string').join(' ');
-  const procedures=isDemo||isSimple?[]:institutions.filter(x=>x.group!=='conditional'||/스미싱|피싱|개인정보|악성앱/.test(context)).map(x=>({title:x.title,group:x.group,purpose:x.purpose,steps:x.steps,status:statuses[progress[x.id]]||'준비 전'}));
-  return {payload,result,platform,events,answers,questions:timeline.questions||[],evidence,procedures,statement:textarea.value,is_demo:isDemo,is_simple:isSimple};
+  const extra=read('fraud_preparation_fields',{}),additional=Object.entries(extra&&typeof extra==='object'?extra:{}).filter(([,v])=>typeof v==='string'&&v.trim()).map(([k,v])=>`${k}: ${v.trim()}`);
+  const exportResult=additional.length?{...result,summary:[text(result?.summary),'사용자 추가 입력: '+additional.join(' / ')].filter(Boolean).join('\n')}:result;
+  const procedures=isDemo||isSimple?[]:institutions.filter(x=>x.id==='financial').map(x=>({title:x.title,group:x.group,purpose:x.purpose,steps:x.steps,status:statuses[progress[x.id]]||'준비 전'}));
+  return {payload,result:exportResult,platform,events,answers,questions:timeline.questions||[],evidence,procedures,statement:textarea.value,is_demo:isDemo,is_simple:isSimple};
 }
 
 function mask(value,secrets){
@@ -33,10 +34,10 @@ export function timelineCsv(data){
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 
 export function mountExports({main,payload,result,platform,checked,textarea,isDemo=false,isSimple=false}){
-  const section=el('section','card result-card');section.append(el('h2','','사건 정리 자료 저장'),el('p','disclaimer','현재 수정한 내용과 체크 상태를 반영합니다. 계좌번호와 연락처는 기본적으로 가려집니다. PDF는 서버에서 임시 생성되며 저장되지 않습니다.'));
+  const section=el('section','card result-card');section.append(el('h2','','신고·상담 준비 자료 저장'),el('p','disclaimer','금융기관 상담용: 송금 일시·금액·계좌와 경위를 정리하고, 상담 시 궁금한 점을 메모하는 참고 자료입니다.'),el('p','disclaimer','경찰 신고용: 육하원칙과 거래내역, 사건 경위를 한눈에 보고 신고서에 옮겨 적는 메모지·참고 초안입니다.'),el('p','disclaimer','공식 원본 서식이나 접수 완료 문서는 아닙니다. 계좌번호·연락처는 기본적으로 가려지며, 선택한 파일은 별도 첨부해야 합니다.'));
   const actions=el('div','hero-actions'),message=el('p','disclaimer','');message.setAttribute('role','status');
-  for(const [kind,label,name] of [['report','전체 사건 정리 PDF','사건-정리-보고서.pdf'],['statement','신고용 진술서 PDF','신고용-진술서.pdf'],['evidence','증거자료 체크리스트 PDF','증거자료-체크리스트.pdf'],['csv','타임라인 CSV','사건-타임라인.csv']]){
+  for(const [kind,label,name] of [['report','금융기관 상담 참고 자료 PDF','금융기관-상담-참고자료.pdf'],['statement','경찰 신고 참고 초안 PDF','경찰-신고-참고초안.pdf']]){
     const button=el('button','btn btn-secondary',label);button.type='button';button.addEventListener('click',async()=>{button.disabled=true;message.textContent='파일을 준비하고 있습니다.';try{const data=exportSnapshot({payload,result,platform,checked,textarea,isDemo,isSimple});if(kind==='csv')download(new Blob([timelineCsv(data)],{type:'text/csv;charset=utf-8'}),isDemo?'가상-예시-'+name:name);else{const response=await fetch(`${API_BASE}/api/export-pdf`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,data})});if(!response.ok){let message='PDF를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.';try{const body=await response.json();message=body?.error?.message||message}catch{}throw new Error(message)}download(await response.blob(),isDemo?'가상-예시-'+name:name)}message.textContent='파일 다운로드를 시작했습니다.'}catch(error){message.textContent=error.message||'파일을 만들지 못했습니다.'}finally{button.disabled=false}});actions.append(button)
   }
-  section.append(actions,message);main.append(section);
+  const police=el('a','text-link','경찰청 사이버범죄 신고시스템으로 이동');police.href='https://ecrm.police.go.kr/minwon/main';police.target='_blank';police.rel='noopener noreferrer';section.append(actions,message,police);main.append(section);
 }

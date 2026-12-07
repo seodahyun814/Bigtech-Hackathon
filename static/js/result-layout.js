@@ -7,11 +7,12 @@ import { gauge, PHASES, laneId } from './action-plan.js';
 
 const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 
+// 카드 제목으로 그룹을 정한다. 팀원 작업으로 바뀐 제목(괄호 뒤쪽)도 함께 둔다.
 const GROUPS = [
-  { id: 'group-ready', title: '신고 준비', desc: '무엇이 준비됐고, 지금 무엇을 해야 하는지', cards: ['신고 준비 현황'] },
+  { id: 'group-ready', title: '신고 준비', desc: '무엇이 준비됐고, 지금 무엇을 해야 하는지', cards: ['신고 준비 현황', '신고와 문의 준비', '상대방 신고 이력 확인'] },
   { id: 'group-analysis', title: '사건 분석', desc: '입력한 대화에서 찾은 정황과 거래 정보', cards: ['피해 상황 요약', '의심 정황', '외부 참고 근거', '2차 참고 검토 결과', '핵심 거래 정보', '누락 정보', '사건 경위 타임라인', 'AI 추가 확인 질문'] },
-  { id: 'group-response', title: '증거·대응', desc: '확보할 증거와 기관별 대응 절차', cards: ['증거자료 관리', '대응 가이드', '기관별 피해 대응 안내'] },
-  { id: 'group-docs', title: '신고 서류', desc: '경찰서에 가져갈 진술서와 정리 자료', cards: ['진술서 초안', '사건 정리 자료 저장'] },
+  { id: 'group-response', title: '증거·대응', desc: '확보할 증거와 기관별 대응 절차', cards: ['증거자료 관리', '증거자료 준비', '대응 가이드', '기관별 피해 대응 안내'] },
+  { id: 'group-docs', title: '신고 서류', desc: '경찰서에 가져갈 초안과 정리 자료', cards: ['진술서 초안', '경찰 신고 참고 초안', '사건 정리 자료 저장', '신고·상담 준비 자료 저장'] },
 ];
 
 const MODE_LABEL = { llm: 'AI 분석', rule_based: '기본 분석', simple: '간이 분석' };

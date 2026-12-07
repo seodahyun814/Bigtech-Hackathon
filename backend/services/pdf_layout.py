@@ -72,6 +72,7 @@ def make_pdf(kind, data):
         'green': ParagraphStyle('green',fontName=BOLD,fontSize=8.5,leading=14,textColor=GREEN,wordWrap='CJK'),
         'amber': ParagraphStyle('amber',fontName=BOLD,fontSize=8.5,leading=14,textColor=AMBER,wordWrap='CJK'),
         'summary': ParagraphStyle('summary',fontName=FONT,fontSize=10.5,leading=18,textColor=NAVY,backColor=PALE,borderPadding=12,spaceAfter=8,wordWrap='CJK',splitLongWords=True),
+        'consult_summary': ParagraphStyle('consult_summary',fontName=FONT,fontSize=10.5,leading=19,textColor=NAVY,wordWrap='CJK',splitLongWords=True),
         'attention': ParagraphStyle('attention',fontName=FONT,fontSize=9.3,leading=16,textColor=INK,backColor=colors.HexColor('#FFF5E2'),borderPadding=9,spaceAfter=5,wordWrap='CJK',splitLongWords=True),
         'statement_title': ParagraphStyle('statement_title',fontName=BOLD,fontSize=19,leading=30,textColor=NAVY,alignment=1,spaceBefore=14,spaceAfter=8,wordWrap='CJK'),
         'statement_body': ParagraphStyle('statement_body',fontName=FONT,fontSize=10,leading=17,textColor=INK,spaceAfter=5,wordWrap='CJK',splitLongWords=True),
@@ -160,7 +161,7 @@ def make_pdf(kind, data):
     def footer(canvas, doc):
         canvas.saveState();canvas.setStrokeColor(colors.HexColor('#DCE5F0'));canvas.line(20*mm,16*mm,A4[0]-20*mm,16*mm)
         canvas.setFont(FONT,7.5);canvas.setFillColor(MUTED);canvas.drawString(20*mm,11*mm,'리포트핏  |  '+NOTICE);canvas.drawRightString(A4[0]-20*mm,11*mm,str(doc.page));canvas.restoreState()
-    title={'report':'사건 정리 보고서','statement':'사기 피해 신고용 진술서 초안','evidence':'증거자료 체크리스트'}[kind]
+    title={'report':'금융기관 상담 참고 자료','statement':'경찰 신고 참고 초안','evidence':'증거자료 체크리스트'}[kind]
     mark=Drawing(16,16)
     mark.add(Circle(8,8,7,fillColor=BLUE,strokeColor=BLUE))
     mark.add(Line(5,8,11,8,strokeColor=colors.white,strokeWidth=1.2))
@@ -187,8 +188,8 @@ def make_pdf(kind, data):
         rows=[[k,v] for k,v in fields if _clean(v)]
         if rows: grid(rows,[W*.25,W*.75],False)
         else: add('사건 개요에 필요한 정보를 확인해 주세요.','attention')
-        heading('진술 내용')
-        add('아래는 사용자가 작성하거나 수정한 최종 진술입니다. 내용을 확인한 후 활용해 주세요.','small')
+        heading('신고서 작성 참고 메모')
+        add('아래 메모를 확인하고 경찰 신고서나 공식 서식에 필요한 내용을 옮겨 적으세요.','small')
         lines=str(data.get('statement') or '').replace('\r\n','\n').split('\n')
         if not any(_clean(line) for line in lines): add('피해 경위와 이후 조치를 직접 작성해 주세요.','attention')
         groups=[];group=[];size=0
@@ -202,67 +203,38 @@ def make_pdf(kind, data):
             else: story.extend(group)
     else:
         if kind=='report':
-            summary=_clean(result.get('summary'))
-            fields=[('거래 유형',payload.get('fraud_type')),('거래 플랫폼',data.get('platform')),('거래일',payload.get('incident_date')),('거래 금액',f"{payload['amount']:,}원" if isinstance(payload.get('amount'),int) else ''),('거래 상대방',payload.get('counterparty_info'))]
+            heading('01  송금 정보')
+            payment=next((x for x in events if x.get('event_id')=='auto-payment'),{})
+            account=(answers.get('account') or {}).get('value') or info.get('account_number')
+            fields=[('송금일',payload.get('incident_date')),('송금 시간',payment.get('time')),('송금 금액',f"{payload['amount']:,}원" if isinstance(payload.get('amount'),int) else ''),('상대방 계좌',account),('거래 상대방',payload.get('counterparty_info')),('거래 플랫폼',data.get('platform'))]
             rows=[[k,v] for k,v in fields if _clean(v)]
-            heading('01  사건 개요')
-            if rows and sum(len(str(v)) for _,v in rows)<700 and len(summary)<1000:
-                overview=[P('사건 개요','heading')]+[P(f'{k}  |  {v}','body') for k,v in rows]
-                card=[P('피해 상황 요약','heading'),P(summary or '입력 자료를 확인해 주세요.','body')]
-                box=Table([[overview,card]],colWidths=[W*.48,W*.52],hAlign='LEFT')
-                box.setStyle(TableStyle([('BACKGROUND',(0,0),(0,0),colors.HexColor('#F4F8FD')),('BACKGROUND',(1,0),(1,0),PALE),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),12),('RIGHTPADDING',(0,0),(-1,-1),12),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),10)]));story.append(box)
-            else:
-                if rows: grid(rows,[W*.27,W*.73],False)
-                if summary: add(summary,'summary')
-            heading('02  사건 경위 타임라인')
-            add('날짜나 시간의 선후 관계가 불분명한 사건은 표시 순서만으로 발생 순서를 확정할 수 없습니다.','small')
-            if not events: add('정리된 사건이 없습니다. 사건 경위를 확인해 주세요.','attention')
-            for i,e in enumerate(events,1):
-                when=' '.join(x for x in [_clean(e.get('date')),_clean(e.get('time'))] if x) or '날짜 확인 필요'
-                state='사용자 확인' if e.get('status')=='CONFIRMED' else '사용자 진술 · 추가 확인 필요'
-                linked=evidence_links(e)
-                text=f"{i:02d}   {when}  |  {state}\n"+((_clean(e.get('title'))+'\n') if _clean(e.get('title')) else '')+(_clean(e.get('content')) or '사건 내용을 확인해 주세요.')
-                if _clean(e.get('original')) and _clean(e.get('original'))!=_clean(e.get('content')): text+='\n입력 근거: '+_clean(e.get('original'))
-                if linked: text+='\n관련 증거: '+', '.join(linked)
-                # Each timeline item is a one-row table. Long content may split between pages.
-                grid([['●',text]],[W*.07,W*.93],False,True)
-            external=result.get('external_verification') or {}
-            verified=external.get('confirmed_facts') if external.get('verification_status') in ('SUCCESS','SUCCEEDED','PARTIAL') else []
-            if verified:
-                heading('자료로 확인된 사실')
-                for fact in verified:
-                    if _clean(fact): add('•  '+str(fact))
-            heading('03  증거자료 현황');add('화면에 정리된 자료 목록이며, 확인이 필요한 제안 자료를 포함할 수 있습니다.','small');evidence_table()
-            heading('04  추가 확인 사항')
-            missing=[_clean(x) for x in (result.get('missing_information') or []) if _clean(x)]
-            for q in data.get('questions') or []:
-                if not isinstance(q,dict):continue
-                if (answers.get(q.get('id')) or {}).get('status')!='answered' and _clean(q.get('title')):missing.append(_clean(q.get('title')))
-            if missing:
-                for item in dict.fromkeys(missing): add('확인할 내용  ·  '+item,'attention')
-            else: add('입력한 자료와 증거가 정확한지 신고 전에 다시 확인해 주세요.','attention')
-            procedures=[x for x in (data.get('procedures') or []) if isinstance(x,dict) and _clean(x.get('title'))]
-            if procedures: heading('05  기관별 대응 절차')
-            priority={'송금 금융기관','경찰청 사이버범죄 신고','거래 플랫폼 고객센터'}
-            for group,label in ((True,'우선 진행 기관'),(False,'추가 참고 기관')):
-                items=[x for x in procedures if (x.get('group')=='priority' or (not x.get('group') and x.get('title') in priority))==group]
-                if not items: continue
-                for index,item in enumerate(items):
-                    status=_clean(item.get('status')) or '준비 전'
-                    bg,fg={'준비 전':('#EEF0F3','#5E6977'),'준비 중':('#FFF0DC','#956020'),'준비 완료':('#E5EFFF','#315F9E'),'접수 완료':('#E3F3E8','#26734B')}.get(status,('#EEF0F3','#5E6977'))
-                    pill=Drawing(65,19);pill.add(Rect(0,0,65,18,rx=9,ry=9,fillColor=colors.HexColor(bg),strokeColor=None));pill.add(String(32.5,5.5,status,fontName=BOLD,fontSize=8,textAnchor='middle',fillColor=colors.HexColor(fg)))
-                    name=str(item['title']).replace('한국소비자원 · 1372','한국소비자원 (1372)')
-                    header=Table([[P(name,'institution'),pill]],colWidths=[W-65,65],hAlign='LEFT');header.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'MIDDLE'),('LEFTPADDING',(0,0),(-1,-1),0),('RIGHTPADDING',(0,0),(-1,-1),0)]))
-                    parts=[header]
-                    for step in item.get('steps') or []:
-                        if _clean(step): parts.append(P('•  '+str(step),'small'))
-                    parts.append(Spacer(1,8))
-                    if index==0: parts.insert(0,P(label,'heading'))
-                    story.append(KeepTogether(parts))
-            count=sum(bool(e.get('collected')) for e in evidence if _clean(e.get('name')))
-            total=sum(bool(_clean(e.get('name'))) for e in evidence)
-            banner=Table([[P(f'증거 확보 {count} / {total}개  ·  AI 분석은 참고용이며 법률 자문이나 사실 확정이 아닙니다.','white')]],colWidths=[W])
-            banner.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),NAVY),('LEFTPADDING',(0,0),(-1,-1),12),('RIGHTPADDING',(0,0),(-1,-1),12),('TOPPADDING',(0,0),(-1,-1),10),('BOTTOMPADDING',(0,0),(-1,-1),10)]));story.append(Spacer(1,12));story.append(banner)
+            if rows: grid(rows,[W*.27,W*.73],False)
+            else: add('송금 정보를 확인한 뒤 상담에 활용해 주세요.','attention')
+            heading('02  상담원에게 설명할 거래 경위')
+            description=_clean(payload.get('description'))
+            if description:
+                box=LongTable([[P(description,'consult_summary')]],colWidths=[W],splitByRow=1,splitInRow=1,hAlign='LEFT')
+                box.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),PALE),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),14),('RIGHTPADDING',(0,0),(-1,-1),14),('TOPPADDING',(0,0),(-1,-1),15),('BOTTOMPADDING',(0,0),(-1,-1),15)]))
+                story.append(Spacer(1,5));story.append(box);story.append(Spacer(1,12))
+            else: add('거래 및 송금 후 경위를 직접 정리해 주세요.','attention')
+            if events:
+                add('사용자가 정리한 사건','small')
+                for e in events:
+                    when=' '.join(x for x in [_clean(e.get('date')),_clean(e.get('time'))] if x)
+                    content=_clean(e.get('content'))
+                    title=_clean(e.get('title'))
+                    line=' · '.join(x for x in [when,title,content if content != title else ''] if x)
+                    if line: add('•  '+line)
+            heading('03  상담할 질문')
+            for question in ['송금 취소나 반환을 요청할 수 있나요?', '이 거래에서 은행이 확인할 수 있는 조치와 신청 절차는 무엇인가요?', '문의나 신청에 필요한 자료와 접수 경로는 무엇인가요?']:
+                add('□  '+question)
+            heading('04  준비한 자료')
+            named=[e for e in evidence if _clean(e.get('name')) and e.get('collected')]
+            if named:
+                for e in named: add('•  '+str(e['name']))
+            else: add('이체확인증과 대화 내역 등 확보한 자료를 확인해 주세요.','small')
+            add('상담 메모: _________________________________________________','body')
+            add('계좌번호와 연락처는 보호를 위해 가려져 있습니다. 상담 시 필요한 원본 정보는 직접 확인해 주세요.','small')
         else:
             heading('증거자료 및 확보 상태');add('화면에 정리된 목록입니다. 확인이 필요한 제안 자료를 포함할 수 있습니다.','small');evidence_table(True)
             heading('추가로 확인할 사항')
