@@ -52,7 +52,8 @@ _client: Optional[anthropic.AsyncAnthropic] = None
 def _get_client() -> anthropic.AsyncAnthropic:
     global _client
     if _client is None:
-        _client = anthropic.AsyncAnthropic(timeout=TIMEOUT, max_retries=1)
+        # 재시도하면 프런트 30초 제한을 넘길 수 있어, 한 번 실패하면 바로 규칙 기반 결과로 넘긴다.
+        _client = anthropic.AsyncAnthropic(timeout=TIMEOUT, max_retries=0)
     return _client
 
 
@@ -63,6 +64,7 @@ def _case_block(req: AnalyzeRequest) -> str:
         "amount_won": req.amount,
         "description": req.description,
         "counterparty_info": req.counterparty_info or None,
+        "platform": req.platform or None,
         "chat_history": req.chat_history or None,
     }
     return f"<case>\n{json.dumps(payload, ensure_ascii=False, indent=2)}\n</case>"

@@ -90,7 +90,7 @@ def extract(req: AnalyzeRequest) -> ExtractedInformation:
         transaction_method=find_method(text),
         account_number=find_account(text),
         counterparty_name=find_counterparty_name(req),
-        platform=find_platform(text),
+        platform=req.platform or find_platform(text),
         contact=find_phone(text),
     )
 
