@@ -1,19 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 개발 단계 권한은 docs/android/02-technical-spec.md 의 '권한' 표를 따라 추가한다. -->
+    <!-- 권한 표: docs/android/02-technical-spec.md §3 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- 안내 화면의 [당근 열기]·[카카오톡 열기] 와 음성 인식 서비스 확인에 필요한 앱 목록 공개 범위 (API 30+) -->
+    <queries>
+        <package android:name="com.towneers.www" />
+        <package android:name="com.kakao.talk" />
+        <package android:name="com.reportfit.testchat" />
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <!-- usesCleartextTraffic: 개발 중 http://10.0.2.2:8000 접속용. 출시 빌드는 https 서버만 쓴다. -->
     <application
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 카카오톡 '대화 내용 내보내기' 와 사진을 [공유] 로 받는다 -->
+            <intent-filter android:label="리포트핏에 증거로 담기">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter android:label="리포트핏에 증거로 담기">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- 채팅 화면 수집. 사용자가 접근성 설정에서 직접 켜야 동작한다. -->
+        <service
+            android:name=".collect.CollectorService"
+            android:exported="false"
+            android:label="@string/collector_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/collector_service" />
+        </service>
+
+        <!-- 빠른 설정 타일 '사기 신고 준비' -->
+        <service
+            android:name=".voice.ReportTileService"
+            android:exported="true"
+            android:icon="@android:drawable/ic_btn_speak_now"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

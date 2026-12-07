@@ -1,0 +1,107 @@
+package com.reportfit.agent.ui
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.reportfit.agent.net.ApiClient
+import com.reportfit.agent.store.CaseStore
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+enum class Route { HOME, CONSENT, GUIDE, REVIEW, DRAFT, RESULT }
+
+/** 사용자가 고칠 수 있는 신고 초안. 서버 AnalyzeRequest 와 같은 필드. */
+data class DraftForm(
+    val fraudType: String = "중고거래 사기",
+    val description: String = "",
+    val incidentDate: String = "",
+    val amount: String = "",
+    val counterparty: String = "",
+    val platform: String = "",
+    val chatHistory: String = "",
+) {
+    val amountValue get() = amount.filter { it.isDigit() }.toLongOrNull()
+    val dateValid get() = incidentDate.isBlank() || Regex("""\d{4}-\d{2}-\d{2}""").matches(incidentDate.trim())
+
+    fun toJson(): JsonObject = buildJsonObject {
+        put("fraud_type", fraudType)
+        put("description", description.trim())
+        put("incident_date", incidentDate.trim().ifEmpty { null }?.let(::JsonPrimitive) ?: JsonNull)
+        put("amount", amountValue?.let(::JsonPrimitive) ?: JsonNull)
+        put("counterparty_info", counterparty.trim())
+        put("platform", platform.trim())
+        put("chat_history", chatHistory.trim())
+    }
+
+    companion object {
+        fun from(draft: JsonObject?): DraftForm {
+            fun s(k: String) = draft?.get(k)?.let { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+            return DraftForm(
+                fraudType = s("fraud_type").ifEmpty { "중고거래 사기" },
+                description = s("description"),
+                incidentDate = s("incident_date"),
+                amount = s("amount").toLongOrNull()?.let { "%,d".format(it) }.orEmpty(),
+                counterparty = s("counterparty_info"),
+                platform = s("platform"),
+                chatHistory = s("chat_history"),
+            )
+        }
+    }
+}
+
+data class EvidenceNote(val itemId: String, val label: String, val why: String)
+
+/** 앱 화면 상태. 화면 회전 등으로 Activity 가 다시 만들어져도 유지되도록 프로세스에 하나만 둔다. */
+class AppState private constructor(context: Context) {
+    val store = CaseStore.get(context)
+    val api = ApiClient()
+    private val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+
+    var route by mutableStateOf(if (store.current.value != null) Route.GUIDE else Route.HOME)
+    var busy by mutableStateOf<String?>(null)
+    var message by mutableStateOf<String?>(null)
+    var draft by mutableStateOf(DraftForm())
+    var notes by mutableStateOf(emptyList<EvidenceNote>())
+    var warnings by mutableStateOf(emptyList<String>())
+    var extractionMode by mutableStateOf<String?>(null)
+    var analysis by mutableStateOf<JsonObject?>(null)
+    /** onResume 마다 올라가는 숫자. 접근성 설정을 켜고 돌아왔는지 다시 확인하는 데 쓴다. */
+    var resumeTick by mutableIntStateOf(0)
+    /** 빠른 설정 타일·바로가기에서 들어왔을 때 첫 화면이 바로 음성 입력을 시작하게 한다. */
+    var autoVoice by mutableStateOf(false)
+
+    var consentGiven: Boolean
+        get() = prefs.getBoolean("a11y_consent", false)
+        set(v) = prefs.edit().putBoolean("a11y_consent", v).apply()
+
+    fun applyExtract(res: JsonObject) {
+        draft = DraftForm.from(res["draft"]?.jsonObject)
+        notes = res["evidence"]?.jsonArray.orEmpty().mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            EvidenceNote(o.str("item_id"), o.str("label"), o.str("why"))
+        }
+        warnings = (res["warnings"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull }
+        extractionMode = res["extraction_mode"]?.jsonPrimitive?.contentOrNull
+    }
+
+    fun resetCase() {
+        draft = DraftForm(); notes = emptyList(); warnings = emptyList(); extractionMode = null; analysis = null; message = null
+    }
+
+    companion object {
+        @Volatile private var instance: AppState? = null
+        fun get(context: Context) = instance ?: synchronized(this) { instance ?: AppState(context.applicationContext).also { instance = it } }
+    }
+}
+
+private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull.orEmpty()

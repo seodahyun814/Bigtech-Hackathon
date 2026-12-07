@@ -7,14 +7,19 @@
 | ID | 작업 | 산출물 | 담당(제안) | 선행 | 예상 |
 |---|---|---|---|---|---|
 | W1 | 대상 앱 조사 | 당근·카톡 채팅 화면 `uiautomator dump`, 패키지 이름, 말풍선 구조 메모 | 앱 | — | 0.5일 |
-| W2 | 앱 뼈대 | 화면 5개(Compose 내비게이션), CaseStore, manifest 모델 | 앱 | — | 1일 |
-| W3 | 접근성 수집 | CollectorService, 오버레이, CollectionScript, 캡처·해시 | 앱 | W1, W2 | 2일 |
-| W4 | 앱별 해석기 | DaangnProfile, KakaoProfile + 단위 테스트(덤프 XML 기반) | 앱 | W1 | 1일 |
-| W5 | 대체 경로 | 사진 선택기, 카톡 txt 공유 받기 | 앱 | W2 | 0.5일 |
-| W6 | 음성 시작 | VoiceTrigger, 키워드 규칙, 빠른 설정 타일 | 앱 | W2 | 0.5일 |
+| W2 ✅ | 앱 뼈대 | 화면 5개(Compose 내비게이션), CaseStore, manifest 모델 | 앱 | — | 1일 |
+| W3 ✅ | 접근성 수집 | CollectorService, 오버레이, CollectionScript, 캡처·해시 | 앱 | W1, W2 | 2일 |
+| W4 🔶 | 앱별 해석기 | DaangnProfile, KakaoProfile + 단위 테스트(덤프 XML 기반) | 앱 | W1 | 1일 |
+| W5 ✅ | 대체 경로 | 사진 선택기, 카톡 txt 공유 받기 | 앱 | W2 | 0.5일 |
+| W6 ✅ | 음성 시작 | VoiceTrigger, 키워드 규칙, 빠른 설정 타일 | 앱 | W2 | 0.5일 |
 | W7 ✅ | 서버 추출 API | `/api/evidence/extract`, chat_history 조립, Claude 추출·검증, 규칙 기반 대체, pytest | **백엔드(본인)** | — | 1.5일 |
-| W8 | 연결·결과 | ApiClient, 검토 화면, WebView 결과(sessionStorage 주입), 증거 묶음 ZIP | 앱 + 프론트 | W3, W7 | 1일 |
+| W8 ✅ | 연결·결과 | ApiClient, 검토 화면, WebView 결과(sessionStorage 주입), 증거 묶음 ZIP | 앱 + 프론트 | W3, W7 | 1일 |
 | W9 | 시연 준비 | 가짜 거래 대화 만들기, 시연 기기 세팅, 대본·예비 영상 | 전원 | W8 | 1일 |
+
+**진행 현황 (2026-12-07):** W2·W3·W5·W6·W7·W8 구현 완료, 에뮬레이터에서 가짜 채팅 앱(`android/testchat`)으로 처음부터 끝까지 확인했습니다(음성 → 동의 → 스크롤 수집 29개 메시지 → 검토 → 서버 추출(실제 Claude) → 분석 → 웹 결과 → 증거 묶음 ZIP·해시 → 삭제). 앱 화면 디자인은 팀원 담당이며 `ui/Theme.kt`·`ui/Components.kt`·`res/values/overlay.xml` 만 바꾸면 됩니다.
+- **W1 남음:** 실제 당근·카카오톡 채팅 화면을 실기기에서 `uiautomator dump` 로 확인해야 합니다(에뮬레이터에 두 앱이 없음).
+- **W4 🔶:** 해석기는 앱에 묶이지 않는 '위치 규칙'(오른쪽=나, 왼쪽=상대, 날짜·시간 인식, 스크롤 영역 기준 상단·하단 제외)으로 구현하고 단위 테스트 7개를 통과했습니다. W1 결과로 `collect/ChatParser.kt` 의 `AppProfile.DAANGN/KAKAO` 비율만 조정하면 됩니다.
+- **실기기 확인 필요:** 음성 인식(에뮬레이터는 인식 서비스가 네트워크 오류를 냄), 빠른 설정 타일은 앱 실행·듣기 시작까지 확인.
 
 **병렬 진행:** 앱 쪽(W1~W6)과 서버 쪽(W7)은 manifest 형식(02 문서 §4)만 맞추면 동시에 진행할 수 있습니다. 서버는 앱 없이도 샘플 manifest JSON으로 먼저 테스트합니다.
 

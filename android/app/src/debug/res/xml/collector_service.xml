@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  수집 서비스 설정. packageNames 로 당근·카카오톡에서만 이벤트를 받는다.
+  canRetrieveWindowContent: 화면 글자 읽기 / canTakeScreenshot: 화면 캡처(API 30+) / canPerformGestures: 위로 넘기기
+  디버그 빌드 전용: 개발용 가짜 채팅 앱(com.reportfit.testchat)을 더한다. 출시 빌드에는 들어가지 않는다.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/collector_description"
+    android:summary="@string/collector_description"
+    android:packageNames="com.towneers.www,com.kakao.talk,com.reportfit.testchat"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:canPerformGestures="true"
+    android:notificationTimeout="200"
+    android:isAccessibilityTool="false" />
