@@ -46,8 +46,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.reportfit.agent.BuildConfig
 import com.reportfit.agent.R
 import com.reportfit.agent.collect.AgentTarget
+import com.reportfit.agent.collect.AppProfile
 import com.reportfit.agent.collect.CollectorService
 import androidx.compose.foundation.layout.size
 import com.reportfit.agent.voice.IntentRules
@@ -114,6 +116,7 @@ fun HomeScreen(app: AppState) {
     }
     // 빠른 설정 타일·바로가기로 들어오면 바로 듣기 시작한다.
     LaunchedEffect(app.autoVoice) { if (app.autoVoice) { app.autoVoice = false; onMic() } }
+    LaunchedEffect(app.autoSay) { app.autoSay?.let { app.autoSay = null; heard = it; app.collectReturn = null; startNew(it) } }
 
     Screen(
         bottom = {
@@ -169,6 +172,12 @@ fun HomeScreen(app: AppState) {
                 }
             }
         }
+        // 말·글 없이 앱만 골라 바로 시작하는 버튼. 에이전트가 그 앱에서 피해가 의심되는 대화(KREAM은 구매 내역)를 찾는다.
+        val targets = installedTargetApps()
+        if (targets.isNotEmpty()) {
+            Text("거래한 앱을 눌러 바로 모으기", style = MaterialTheme.typography.titleMedium, color = Brand.Navy, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            AppChips(targets) { p -> begin("${p.label}에서 사기 당했어요") }
+        }
         if (notFraud) {
             Banner("“$heard” 라고 들었어요. 사기 피해 신고를 도와드리는 앱이에요.", BannerKind.INFO)
             SecondaryButton("이 말로 시작하기") { begin(heard) }
@@ -192,13 +201,42 @@ fun HomeScreen(app: AppState) {
 
 private data class PendingStart(val note: String?)
 
+/** 이 폰에 깔려 있는 대상 앱. 디버그 빌드는 시연용 동네마켓을 맨 앞에 둔다. */
+@Composable
+fun installedTargetApps(): List<AppProfile> {
+    val context = LocalContext.current
+    return remember {
+        buildList { if (BuildConfig.DEBUG) add(AppProfile.TESTCHAT); addAll(AppProfile.REAL) }
+            .filter { context.packageManager.getLaunchIntentForPackage(it.packageName) != null }
+    }
+}
+
+/** 앱 고르기 칩 한 줄. [selected] 가 있으면 그 칩을 진하게 보여 준다. */
+@Composable
+fun AppChips(apps: List<AppProfile>, selected: AppProfile? = null, onPick: (AppProfile) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        apps.forEach { p ->
+            Box(Modifier.clip(RoundedCornerShape(50)).clickable { onPick(p) }) {
+                if (p == selected) Pill(p.label, bg = Brand.Teal600, fg = Brand.Surface) else Pill(p.label)
+            }
+        }
+    }
+}
+
 /** 말하기 어려운 곳(지하철·사무실)에서 쓰는 글자 입력. 음성과 같은 규칙(IntentRules)으로 사기 신고인지 판단한다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TypeStartSheet(onDismiss: () -> Unit, onStart: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     var unsure by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<AppProfile?>(null) }
+    val targets = installedTargetApps()
     val examples = listOf("중고거래 사기 당했어요", "돈 보냈는데 연락이 안 돼요", "물건 안 보내고 잠수탔어요")
+    // 고른 앱이 있고 글에 앱 이름이 없으면 앞에 붙여 에이전트가 그 앱으로 가게 한다
+    fun withApp(t: String): String {
+        val p = picked ?: return t
+        return if (AgentTarget.namedApp(t, BuildConfig.DEBUG) != null) t else "${p.label}에서 $t"
+    }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Brand.Surface) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(),
@@ -216,12 +254,16 @@ private fun TypeStartSheet(onDismiss: () -> Unit, onStart: (String) -> Unit) {
                     Box(Modifier.clip(RoundedCornerShape(50)).clickable { text = ex; unsure = false }) { Pill(ex) }
                 }
             }
+            if (targets.isNotEmpty()) {
+                Text("어디서 거래했나요?", style = MaterialTheme.typography.titleMedium, color = Brand.Navy)
+                AppChips(targets, picked) { p -> picked = if (picked == p) null else p }
+            }
             if (unsure) {
                 Banner("사기 피해 이야기인지 알기 어려워요. 그래도 이 내용으로 시작할 수 있어요.", BannerKind.INFO)
-                SecondaryButton("이 내용으로 시작하기") { onStart(text.trim()) }
+                SecondaryButton("이 내용으로 시작하기") { onStart(withApp(text.trim())) }
             } else {
                 PrimaryButton("시작하기", enabled = text.isNotBlank()) {
-                    if (IntentRules.isFraudReport(text)) onStart(text.trim()) else unsure = true
+                    if (IntentRules.isFraudReport(text)) onStart(withApp(text.trim())) else unsure = true
                 }
             }
         }
@@ -256,7 +298,7 @@ fun ConsentScreen(app: AppState) {
         Lead("싹다정리는 접근성 서비스를 이렇게만 써요.")
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             InfoRow(R.drawable.ic_eye, "회원님이 사기 피해를 말한 뒤에만, 그 상대와의 채팅방·거래 게시글·상대 프로필의 글자를 읽고 화면을 캡처해요.")
-            InfoRow(R.drawable.ic_chat, "대상 앱은 당근·카카오톡뿐이에요. 채팅방을 찾을 때 목록을 훑어보지만 다른 대화방은 열지 않아요.")
+            InfoRow(R.drawable.ic_chat, "대상 앱은 당근·번개장터·KREAM·카카오톡뿐이에요. 채팅방을 찾을 때 목록을 훑어보지만 다른 대화방은 열지 않아요. KREAM은 채팅이 없어 구매 내역만 담아요.")
             InfoRow(R.drawable.ic_device, "모은 자료는 이 폰에 저장하고, 다 모으면 정리를 위해 싹다정리 서버로 보내요.")
             InfoRow(R.drawable.ic_sparkle, "서버는 신고 자료를 만들려고 AI(Anthropic Claude)로 분석하고, 끝나면 원본을 저장하지 않아요.")
             InfoRow(R.drawable.ic_no_send, "채팅방·게시글·프로필을 여는 것만 해요. 메시지를 보내거나 결제·송금 버튼은 누르지 않아요.")

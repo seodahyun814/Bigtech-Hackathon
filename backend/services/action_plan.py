@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from backend.schemas.analysis import (
@@ -36,8 +37,28 @@ def _won(amount: Optional[int]) -> Optional[str]:
     return f"{amount:,}원" if amount is not None else None
 
 
+def _text(req: AnalyzeRequest) -> str:
+    return "\n".join(x for x in (req.description, req.counterparty_info or "", req.chat_history or "") if x)
+
+
+# 상대가 보낸 링크(가짜 결제 페이지)에 카드 정보를 넣게 한 사건. 이때 피해는 은행 송금이 아니라 카드 결제로 생긴다.
+CARD_PHISHING = re.compile(
+    r"카드\s*(?:정보|번호|비밀번호)|카드로\s*결제|결제\s*(?:링크|주소|URL)|(?:보내(?:는|준|드린|드릴)|드리는|드린)\s*(?:링크|주소|URL)"
+)
+BANK_TRANSFER = re.compile(r"(?:입금|송금|이체)\s*(?:했|완료|해\s*드렸|하였|함)|계좌로\s*(?:보냈|보내\s*드렸)")
+
+
+def payment_kind(req: AnalyzeRequest, info: ExtractedInformation) -> tuple[bool, bool]:
+    """(카드 정보 노출 의심, 계좌 송금 확인). 카드 의심이 없으면 지금처럼 계좌 송금 사건으로 본다."""
+    text = _text(req)
+    card = bool(CARD_PHISHING.search(text))
+    bank = bool(info.account_number or BANK_TRANSFER.search(text)) or not card
+    return card, bank
+
+
 def build_readiness(req: AnalyzeRequest, info: ExtractedInformation) -> list[ReadinessItem]:
     who = " / ".join(x for x in (info.counterparty_name, mask(info.contact)) if x) or None
+    card, bank = payment_kind(req, info)
     items = [
         ReadinessItem(
             id="amount", label="피해 금액", status="ready" if info.amount is not None else "missing",
@@ -72,6 +93,22 @@ def build_readiness(req: AnalyzeRequest, info: ExtractedInformation) -> list[Rea
             how_to="경찰서 방문·진술 때 필요합니다.",
         ),
     ]
+    if card and not bank:
+        # 링크 결제(카드) 사건: 받는 계좌·이체확인증 대신 카드 승인 내역과 결제 링크가 필요하다
+        items = [i for i in items if i.id not in ("account", "transfer_receipt")]
+        items.insert(2, ReadinessItem(
+            id="payment_link", label="상대방이 보낸 결제 링크", status="prepare",
+            how_to="채팅방의 링크 주소를 길게 눌러 복사해 두세요. 링크는 다시 누르지 마세요.",
+        ))
+        items.insert(len(items) - 1, ReadinessItem(
+            id="card_history", label="카드 승인·결제 내역", status="prepare",
+            how_to="카드사 앱이나 고객센터에서 그 무렵 승인 내역을 확인해 캡처하세요(결제가 없어도 '없음'을 확인).",
+        ))
+    elif card:
+        items.insert(len(items) - 1, ReadinessItem(
+            id="card_history", label="카드 승인·결제 내역", status="prepare",
+            how_to="링크에 카드 정보를 넣었다면 카드사 앱에서 승인 내역도 캡처하세요.",
+        ))
     return items
 
 
@@ -96,11 +133,28 @@ def build_next_actions(req: AnalyzeRequest, info: ExtractedInformation) -> list[
         "상대방 전화번호나 계좌번호를 확보하면 최근 3개월 사기 신고 이력을 조회할 수 있습니다."
     )
 
-    return [
-        ActionItem(
+    card, bank = payment_kind(req, info)
+    money: list[ActionItem] = []
+    if card:
+        money.append(ActionItem(
+            when="지금 바로", title="카드사에 전화해 카드 정지 요청",
+            detail=(
+                "상대방이 보낸 링크에 카드 정보를 입력했다면 카드 뒷면의 카드사 고객센터에 바로 전화해 "
+                "가짜 결제 페이지에 카드 정보가 넘어갔다고 알리고, 카드 사용 정지와 재발급을 요청하세요. "
+                + (f"{date} 전후로 " if date else "")
+                + "모르는 결제가 있으면 부정사용으로 이의제기(결제 취소)를 신청하세요. 링크는 다시 누르지 마세요."
+            ),
+            where="카드사 고객센터(카드 뒷면) · 금융감독원 1332",
+        ))
+    if bank:
+        money.append(ActionItem(
             when="지금 바로", title="송금한 은행 고객센터에 전화", detail=bank_detail,
             where="송금한 은행 고객센터 · 금융감독원 1332",
-        ),
+        ))
+    evidence = "이체확인증과 대화 캡처" if bank and not card else (
+        "카드 승인 내역, 결제 링크 주소, 대화 캡처" if not bank else "이체확인증, 카드 승인 내역, 대화 캡처")
+
+    return money + [
         ActionItem(
             when="지금 바로", title=f"{platform} 게시글·프로필 캡처",
             detail=f"{seller}계정이 탈퇴하거나 게시글이 지워지기 전에 게시글 URL, 판매자 프로필, 채팅방 전체를 캡처하세요.",
@@ -112,7 +166,7 @@ def build_next_actions(req: AnalyzeRequest, info: ExtractedInformation) -> list[
         ),
         ActionItem(
             when="오늘 안에", title="ECRM 온라인 신고(임시접수)",
-            detail="이 화면의 진술서 초안을 붙여 넣고, 이체확인증과 대화 캡처를 첨부하세요. 접수 후 안내에 따라 경찰서에 방문합니다.",
+            detail=f"이 화면의 진술서 초안을 붙여 넣고, {evidence}를 첨부하세요. 접수 후 안내에 따라 경찰서에 방문합니다.",
             where="경찰청 사이버범죄 신고시스템", source_url=ECRM_URL,
         ),
         ActionItem(
@@ -136,7 +190,10 @@ def build_action_plan(req: AnalyzeRequest, info: ExtractedInformation, guides: l
     urls = {g.step: g.source_url for g in guides if g.source_url}
     actions = build_next_actions(req, info)
     if urls.get(3):
-        actions[3].source_url = urls[3]
+        # 돈 관련 단계 수가 사건마다 달라(카드·은행) 순서 대신 제목으로 찾는다
+        for a in actions:
+            if a.title.startswith("ECRM"):
+                a.source_url = urls[3]
 
     return ActionPlan(
         headline=headline,

@@ -105,6 +105,8 @@ class AppState private constructor(context: Context) {
     var pendingMission by mutableStateOf<com.reportfit.agent.collect.AgentTarget?>(null)
     /** 빠른 설정 타일·바로가기에서 들어왔을 때 첫 화면이 바로 음성 입력을 시작하게 한다. */
     var autoVoice by mutableStateOf(false)
+    /** 디버그 빌드 전용: adb 로 넘긴 문장(say)을 말한 것처럼 바로 시작한다(기기 테스트용) */
+    var autoSay by mutableStateOf<String?>(null)
 
     var consentGiven: Boolean
         get() = prefs.getBoolean("a11y_consent", false)

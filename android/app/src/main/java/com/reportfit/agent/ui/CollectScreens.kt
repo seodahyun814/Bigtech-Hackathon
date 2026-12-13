@@ -159,7 +159,7 @@ fun ChatGuideScreen(app: AppState) {
     }
 
     val apps = buildList {
-        add(AppProfile.DAANGN); add(AppProfile.KAKAO)
+        addAll(AppProfile.REAL)
         if (BuildConfig.DEBUG) add(AppProfile.TESTCHAT)
     }.sortedByDescending { context.packageManager.getLaunchIntentForPackage(it.packageName) != null } // 설치된 앱을 위로
     Screen(
@@ -185,6 +185,9 @@ fun ChatGuideScreen(app: AppState) {
             StepRow(1, "사기 대화방 열기", "아래 버튼으로 앱을 열고 그 채팅방에 들어가요", R.drawable.illus_step_open)
             StepRow(2, "[여기서부터 모으기]", "화면 오른쪽에 뜨는 버튼을 눌러요", R.drawable.illus_step_button)
             StepRow(3, "끝날 때까지 기다리기", "위로 넘기며 대화를 다 담으면 알려 드려요", R.drawable.illus_step_scroll)
+        }
+        if (apps.any { !it.hasChat && context.packageManager.getLaunchIntentForPackage(it.packageName) != null }) {
+            Banner("KREAM은 판매자와 채팅이 없어요. MY › 구매 내역이나 그 거래 상세 화면을 열고 [이 화면만 담기]를 눌러 주세요.", BannerKind.INFO)
         }
     }
 }

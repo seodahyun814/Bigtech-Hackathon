@@ -25,8 +25,13 @@ log = logging.getLogger(__name__)
 USED_GOODS_RULES: list[tuple[str, re.Pattern[str], str]] = [
     (
         "안전결제 대신 계좌이체 요구",
-        re.compile(r"안전\s*결제[^.\n]{0,20}(안\s*(?:돼|된|되)|불가|어렵|말고|대신)|직접\s*(?:계좌|이체)"),
-        "\"{q}\"라는 표현이 있습니다. 플랫폼의 안전결제를 피하고 개인 계좌로 송금하게 하는 것은 중고거래 사기에서 자주 보이는 정황입니다.",
+        re.compile(
+            r"안전\s*결제[^.\n]{0,20}(안\s*(?:돼|된|되)|불가|어렵|말고|대신)|직접\s*(?:계좌|이체)"
+            # "오류 땜에 번개장터 결제를 확인할 수가 없어서요"처럼 플랫폼 결제가 안 된다는 핑계
+            r"|(?:번개장터|번장|당근|중고나라|크림|KREAM|앱|플랫폼|번개)\s*(?:안전\s*)?(?:결제|페이)[^.\n]{0,15}(?:오류|안\s*(?:돼|되)|불가|확인[^.\n]{0,6}(?:없|못|안))"
+            r"|(?:오류|에러)[^.\n]{0,15}(?:결제|페이)[^.\n]{0,10}(?:확인|진행)[^.\n]{0,6}(?:없|못|안)"
+        ),
+        "\"{q}\"라는 표현이 있습니다. 플랫폼의 안전결제를 피해 개인 계좌나 다른 결제 수단으로 돈을 보내게 하는 것은 중고거래 사기에서 자주 보이는 정황입니다.",
     ),
     (
         "선입금 요구",
@@ -50,8 +55,17 @@ USED_GOODS_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ),
     (
         "외부 결제 링크 전달",
-        re.compile(r"(?:결제|안전\s*거래|송금)\s*(?:링크|주소|URL)|https?://\S+"),
+        re.compile(
+            r"(?:결제|안전\s*거래|송금)\s*(?:링크|주소|URL)|https?://\S+"
+            # "결제는 제가 보내는 링크에서 해주셔야 돼요"
+            r"|(?:보내(?:는|준|드린|드릴)|드리는|드린|주는)\s*(?:링크|주소|URL)|(?:링크|주소|URL)(?:에서|로|에)\s*(?:결제|구매|입력|송금)"
+        ),
         "\"{q}\" 내용이 있습니다. 상대방이 보낸 결제 링크는 가짜 결제 페이지일 수 있으니 주소를 보관하세요.",
+    ),
+    (
+        "카드·개인 금융정보 입력 요구",
+        re.compile(r"(?:카드|계좌|인증|OTP|보안)\s*(?:정보|번호|비밀번호)[을를만]?\s*(?:만\s*)?(?:입력|적어|보내|알려)"),
+        "\"{q}\"처럼 카드·금융 정보를 입력하게 했습니다. 가짜 결제 페이지로 카드 정보를 빼가는 수법일 수 있으니, 이미 입력했다면 카드사에 바로 정지를 요청하세요.",
     ),
     (
         "추가 송금 요구",
@@ -65,8 +79,9 @@ USED_GOODS_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ),
     (
         "시세보다 지나치게 저렴한 가격",
-        re.compile(r"반값|급처|시세보다\s*(?:싸|저렴)|너무\s*(?:싸|저렴)"),
-        "\"{q}\" 표현이 있습니다. 시세보다 지나치게 싼 매물은 미끼일 수 있습니다.",
+        # "GS반값택배"(편의점 택배 이름)는 가격 얘기가 아니다
+        re.compile(r"(?<!GS)반값(?!\s*택배|\s*[.·]?\s*CU)|급처|시세보다\s*(?:싸|저렴)|너무\s*(?:싸|저렴)|(?:[\d,]+\s*원|[일이삼사오육칠팔구천만]+원)\s*(?:싸게|깎아|할인해)\s*(?:해\s*)?드릴"),
+        "\"{q}\" 표현이 있습니다. 시세보다 지나치게 싸게 주거나 깎아 주겠다는 말은 다른 결제 방식으로 끌어들이는 미끼일 수 있습니다.",
     ),
 ]
 
@@ -115,15 +130,18 @@ def rule_missing(req: AnalyzeRequest, info: ExtractedInformation) -> list[str]:
         missing.append("거래 금액")
     if not req.counterparty_info:
         missing.append("상대방 정보(계정명·연락처)")
-    if not info.account_number and info.transaction_method in (None, "계좌이체"):
+    card, bank = action_plan.payment_kind(req, info)
+    if bank and not info.account_number and info.transaction_method in (None, "계좌이체"):
         missing.append("상대방 계좌번호(은행명 포함)")
+    if card:
+        missing.append("링크에 카드 정보를 입력했는지, 카드 승인 내역")
     if not req.chat_history:
         missing.append("상대방과의 대화 내용")
     if not info.platform:
         missing.append("거래 플랫폼")
     if not re.search(r"https?://|게시글\s*(?:주소|URL|링크)", extractor.source_text(req)):
         missing.append("거래 게시글 URL")
-    missing.append("입금 시각")
+    missing.append("입금 시각" if bank else "카드 결제 시각")
     return missing
 
 
@@ -133,6 +151,8 @@ def rule_evidence(info: ExtractedInformation, text: str) -> list[str]:
         items.append("상대방 계좌번호·연락처 기록")
     if re.search(r"https?://|링크", text):
         items.append("상대방이 보낸 링크 주소와 접속 화면 캡처")
+    if action_plan.CARD_PHISHING.search(text):
+        items.append("카드사 앱의 승인·결제 내역 캡처")
     return items
 
 
