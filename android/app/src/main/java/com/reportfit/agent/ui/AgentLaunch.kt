@@ -12,7 +12,8 @@ fun launchAgent(app: AppState, target: AgentTarget) {
     val service = CollectorService.instance
     if (app.consentGiven && service != null) {
         app.pendingMission = null
-        app.notice = AppNotice("에이전트가 ${target.app.label}에서 ${target.partner ?: "피해 대화"}를 찾아 모으고 있어요.", BannerKind.INFO)
+        val what = if (target.app.hasChat) "${target.partner ?: "피해"} 대화를 찾아" else "구매 내역을"
+        app.notice = AppNotice("에이전트가 ${target.app.label}에서 $what 모으고 있어요.", BannerKind.INFO)
         app.route = Route.METHOD // 돌아오면 볼 화면. 에이전트가 끝나면 자료 확인으로 바로 넘어간다
         service.runMission(target)
     } else {

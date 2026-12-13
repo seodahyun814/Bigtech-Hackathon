@@ -97,12 +97,9 @@ fun NextStepsScreen(app: AppState) {
     // 처음 말로 시작했을 때 에이전트가 이미 게시글·프로필(화면 한 장씩)을 담았으면 그것도 센다
     val newShots = app.captureBaseline?.let { b -> items.drop(b).count { it.kind != EvidenceItem.KAKAO_EXPORT } }
         ?: items.count { it.kind == EvidenceItem.SINGLE_SCREEN }
-    val profile = when {
-        "당근" in facts.platform -> AppProfile.DAANGN
-        "카카오" in facts.platform || "카톡" in facts.platform -> AppProfile.KAKAO
-        // 말로 앱 이름을 안 했으면, 이미 모은 자료가 나온 채팅 앱을 다시 연다
-        else -> items.firstNotNullOfOrNull { AppProfile.of(it.sourceApp) }
-    }
+    // 분석에 나온 거래 앱(당근·번개장터·KREAM·카카오톡). 앱 이름이 없으면, 이미 모은 자료가 나온 앱을 다시 연다
+    val profile = AppProfile.REAL.firstOrNull { it.spoken?.containsMatchIn(facts.platform) == true }
+        ?: items.firstNotNullOfOrNull { AppProfile.of(it.sourceApp) }
     val where = profile?.label ?: facts.platform.ifBlank { "거래한 앱" }
 
     fun done(id: String) = id in app.doneSteps

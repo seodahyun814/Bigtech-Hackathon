@@ -70,7 +70,8 @@ class MainActivity : ComponentActivity() {
                 }
                 app.route = app.collectReturn ?: Route.METHOD
             }
-            intent.getStringExtra(EXTRA_ROUTE) == ROUTE_VOICE -> { app.route = Route.HOME; app.autoVoice = true }
+            BuildConfig.DEBUG && intent.getStringExtra(EXTRA_SAY) != null -> { app.route = Route.HOME; app.autoSay = intent.getStringExtra(EXTRA_SAY) }
+            intent.getStringExtra(EXTRA_ROUTE) == ROUTE_VOICE ->{ app.route = Route.HOME; app.autoVoice = true }
             intent.getStringExtra(EXTRA_ROUTE) == ROUTE_GUIDE && app.store.current.value != null -> app.route = app.collectReturn ?: Route.METHOD
             // 에이전트가 다 모으고 돌아왔다 → 자료 확인 화면에서 바로 AI 정리를 시작한다
             intent.getStringExtra(EXTRA_ROUTE) == ROUTE_AGENT_DONE && app.store.current.value != null -> { app.route = Route.REVIEW; app.autoExtract = true }
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_ROUTE = "route"
+        /** 디버그 빌드 전용 기기 테스트 입구: am start --es say "번개장터에서 ○○한테 사기당했어요" */
+        const val EXTRA_SAY = "say"
         const val ROUTE_VOICE = "voice"
         const val ROUTE_GUIDE = "guide"
         const val ROUTE_AGENT_DONE = "agent_done"

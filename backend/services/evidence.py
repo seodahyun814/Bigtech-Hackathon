@@ -38,7 +38,12 @@ CHAT_LIMIT = 20000  # AnalyzeRequest.chat_history 최대 길이
 DESC_LIMIT = 5000
 
 # 앱 패키지 → 화면에 보일 이름. 거래 플랫폼인 앱만 platform 후보가 된다.
-SOURCE_APPS = {"com.towneers.www": ("당근", True), "com.kakao.talk": ("카카오톡", False)}
+SOURCE_APPS = {
+    "com.towneers.www": ("당근", True),
+    "kr.co.quicket": ("번개장터", True),
+    "com.fstudio.kream": ("KREAM", True),
+    "com.kakao.talk": ("카카오톡", False),
+}
 
 PAYMENT_RE = re.compile(r"입금|송금|이체|보냈|보내드|결제")
 AMOUNT_RE = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+)\s*(만\s*)?원")
@@ -185,6 +190,9 @@ def collect(manifest: EvidenceManifest, uploads: dict[str, Upload]) -> Collected
                 if msg.side == "other":
                     other_parts.append(msg.text)
         elif item.kind == "single_screen" and item.screen_text:
+            # 채팅이 없는 거래 앱(KREAM)은 구매 내역 화면만 있으므로 화면 자료로도 거래 플랫폼을 정한다
+            if SOURCE_APPS.get(item.source_app or "", ("", False))[1]:
+                c.market_labels.append(label)
             lines.append(f"=== {label} 화면 ===")
             lines.extend(t for t in item.screen_text if t.strip())
         elif item.kind == "kakao_export":

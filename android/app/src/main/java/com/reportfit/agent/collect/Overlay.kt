@@ -38,13 +38,14 @@ class Overlay(private val context: Context, private val actions: Actions) {
 
     val isShowing get() = root != null
 
-    fun show(appLabel: String, state: Collection.State) {
+    /** [hasChat] 이 false 면(KREAM) 대화 대신 거래 내역 화면을 담으라고 안내한다 */
+    fun show(appLabel: String, state: Collection.State, hasChat: Boolean = true) {
         if (root == null) attach()
         title.text = context.getString(R.string.overlay_title, appLabel)
         val running = state is Collection.State.Running
         val done = state is Collection.State.Done || state is Collection.State.Failed
         status.text = when (state) {
-            Collection.State.Idle -> context.getString(R.string.overlay_hint)
+            Collection.State.Idle -> context.getString(if (hasChat) R.string.overlay_hint else R.string.overlay_hint_history)
             is Collection.State.Running -> state.step?.let { context.getString(R.string.overlay_agent_step, it) }
                 ?: context.getString(R.string.overlay_running, state.pages, state.messages)
             is Collection.State.Done -> context.getString(R.string.overlay_done, state.reason, state.pages, state.messages)

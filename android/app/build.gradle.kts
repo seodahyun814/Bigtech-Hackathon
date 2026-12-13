@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+    // 접근성 트리에 글자가 안 보이는 화면(번개장터 번개톡 목록 등)에서 상대 이름을 찾기 위한 기기 내 글자 인식(모델 내장, 네트워크 불필요)
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
 }

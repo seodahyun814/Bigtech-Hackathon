@@ -88,7 +88,7 @@ class CollectorService : AccessibilityService(), AgentHost {
         val running = state is Collection.State.Running
         val profile = AppProfile.of(pkg)
         if (running || (caseActive && profile != null)) {
-            ov.show(profile?.label ?: missionLabel ?: getString(com.reportfit.agent.R.string.overlay_agent_title), state)
+            ov.show(profile?.label ?: missionLabel ?: getString(com.reportfit.agent.R.string.overlay_agent_title), state, profile?.hasChat ?: true)
             watchForeground()
         } else {
             ov.hide()
@@ -125,7 +125,7 @@ class CollectorService : AccessibilityService(), AgentHost {
         job = scope.launch {
             val script = CollectionScript(this@CollectorService, store, profile) { stop.get() }
             runCatching { if (single) script.collectSingle() else script.collectScroll() }
-                .onFailure { Collection.set(Collection.State.Failed(it.message ?: "수집 중 문제가 생겼어요")) }
+                .onFailure { Collection.set(Collection.State.Failed(failMessage(it, "수집 중 문제가 생겼어요"))) }
         }
     }
 
@@ -136,7 +136,7 @@ class CollectorService : AccessibilityService(), AgentHost {
         missionLabel = target.app.label
         job = scope.launch {
             val ok = runCatching { AgentRunner(this@CollectorService, store, target) { stop.get() }.run() }
-                .onFailure { Collection.set(Collection.State.Failed(it.message ?: "에이전트가 일하다 문제가 생겼어요")) }
+                .onFailure { Collection.set(Collection.State.Failed(failMessage(it, "에이전트가 일하다 문제가 생겼어요"))) }
                 .getOrDefault(false)
             missionLabel = null
             if (ok) {
@@ -169,7 +169,7 @@ class CollectorService : AccessibilityService(), AgentHost {
         return true
     }
 
-    override suspend fun clickText(maxTop: Int?, match: (String) -> Boolean): Boolean {
+    override suspend fun clickText(maxTop: Int?, touch: Boolean, match: (String) -> Boolean): Boolean {
         val root = rootInActiveWindow ?: return false
         val r = android.graphics.Rect()
         var hit: AccessibilityNodeInfo? = null
@@ -181,13 +181,34 @@ class CollectorService : AccessibilityService(), AgentHost {
             for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1) }
         }
         walk(root, 0)
-        val node = hit ?: return false
+        val node = hit ?: run {
+            if (com.reportfit.agent.BuildConfig.DEBUG) {
+                android.util.Log.d("ReportFit", "clickText miss in ${root.packageName}: " + ScreenReader.read(root).boxes.joinToString(" | ") { "${it.text}@${it.top}" }.take(1500))
+            }
+            return false
+        }
         // 글자 자체가 눌리지 않으면 눌리는 부모(목록의 한 줄 등)를 누른다
-        var c: AccessibilityNodeInfo? = node
-        while (c != null && !c.isClickable) c = c.parent
-        if (c?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+        if (!touch) {
+            var c: AccessibilityNodeInfo? = node
+            while (c != null && !c.isClickable) c = c.parent
+            if (c?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return true
+        }
         node.getBoundsInScreen(r)
         val tap = Path().apply { moveTo(r.exactCenterX(), r.exactCenterY()) }
+        return dispatch(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(tap, 0, 60)).build())
+    }
+
+    override suspend fun clickTextOnScreen(match: (String) -> Boolean): Boolean {
+        // 오버레이를 잠깐 숨기고 찍는다(오버레이 안내 문구에 상대 이름이 들어 있어 잘못 누를 수 있다)
+        overlay?.setHiddenForCapture(true)
+        delay(150)
+        val bitmap = try { takeScreenshotBitmap() } finally { overlay?.setHiddenForCapture(false) } ?: return false
+        val lines = try { ScreenOcr.lines(bitmap) } finally { bitmap.recycle() }
+        if (com.reportfit.agent.BuildConfig.DEBUG) android.util.Log.d("ReportFit", "ocr: " + lines.joinToString(" | ") { "${it.first}@${it.second.top}" }.take(1500))
+        // 위쪽 상태 표시줄·아래쪽 탭 줄은 빼고, 맞는 줄 중 가장 위의 것을 누른다
+        val hit = lines.filter { (_, r) -> r.top > screenHeight / 20 && r.bottom < screenHeight * 0.88 }
+            .firstOrNull { (t, _) -> match(t) } ?: return false
+        val tap = Path().apply { moveTo(hit.second.exactCenterX(), hit.second.exactCenterY()) }
         return dispatch(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(tap, 0, 60)).build())
     }
 
@@ -242,6 +263,12 @@ class CollectorService : AccessibilityService(), AgentHost {
             override fun onCancelled(d: GestureDescription?) = cont.resume(false)
         }, null)
         if (!ok) cont.resume(false)
+    }
+
+    /** 사용자에게 보일 실패 문구. 서비스가 다시 붙느라 작업이 취소된 경우 등 영어 예외 문구는 그대로 보여 주지 않는다 */
+    private fun failMessage(e: Throwable, fallback: String): String = when (e) {
+        is kotlinx.coroutines.CancellationException -> "수집이 중간에 끊겼어요. 다시 시도해 주세요."
+        else -> fallback
     }
 
     companion object {

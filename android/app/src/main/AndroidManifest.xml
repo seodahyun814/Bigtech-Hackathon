@@ -5,9 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- 안내 화면의 [당근 열기]·[카카오톡 열기] 와 음성 인식 서비스 확인에 필요한 앱 목록 공개 범위 (API 30+) -->
+    <!-- 안내 화면의 [당근 열기]·[번개장터 열기]·[KREAM 열기]·[카카오톡 열기] 와 음성 인식 서비스 확인에 필요한 앱 목록 공개 범위 (API 30+) -->
     <queries>
         <package android:name="com.towneers.www" />
+        <package android:name="kr.co.quicket" />
+        <package android:name="com.fstudio.kream" />
         <package android:name="com.kakao.talk" />
         <package android:name="com.reportfit.testchat" />
         <intent>

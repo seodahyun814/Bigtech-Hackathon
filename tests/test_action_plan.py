@@ -70,3 +70,33 @@ def test_user_entered_platform_is_used():
     data = client.post("/api/analyze", json=payload).json()
     assert data["extracted_information"]["platform"] == "번개장터"
     assert "번개장터" in data["action_plan"]["next_actions"][1]["title"]
+
+
+# 번개장터 실제 기기 테스트 대화: 송금 없이 가짜 결제 링크에 카드 정보를 넣게 한 사건
+CARD_CASE = {
+    "fraud_type": "중고거래 사기",
+    "incident_date": "2026-12-13",
+    "amount": 50000,
+    "counterparty_info": "번개장터 닉네임: 마네21",
+    "description": "번개장터에서 마네21한테 사기당했어요",
+    "chat_history": "[상대] 넵 근데 결제는 제가 보내는 링크에서 해주셔야 돼요\n[나] 왜요??\n"
+                    "[상대] 제가 오류 땜에 번개장터 결제를 확인할 수가 없어서요\n[상대] 링크에 카드 정보만 입력하시면 돼여",
+}
+
+
+def test_card_link_case_tells_to_call_card_company_not_bank():
+    plan = _plan(CARD_CASE)
+    titles = [a["title"] for a in plan["next_actions"]]
+    assert titles[0] == "카드사에 전화해 카드 정지 요청"
+    assert "송금한 은행 고객센터에 전화" not in titles
+    ids = {i["id"] for i in plan["readiness"]}
+    assert {"payment_link", "card_history"} <= ids and not {"account", "transfer_receipt"} & ids
+    assert "계좌" not in plan["headline"]
+    ecrm = next(a for a in plan["next_actions"] if a["title"].startswith("ECRM"))
+    assert "카드 승인 내역" in ecrm["detail"] and ecrm["source_url"]
+
+
+def test_card_link_plus_transfer_keeps_both_steps():
+    plan = _plan({**CARD_CASE, "chat_history": CARD_CASE["chat_history"] + "\n[나] 50,000원 입금했어요"})
+    titles = [a["title"] for a in plan["next_actions"]]
+    assert titles[:2] == ["카드사에 전화해 카드 정지 요청", "송금한 은행 고객센터에 전화"]

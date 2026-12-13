@@ -177,3 +177,19 @@ def test_llm_duplicate_evidence_and_unfounded_method_are_removed(monkeypatch):
     data=client.post('/api/analyze',json={'description':'판매자와 거래를 문의했습니다.'}).json()
     assert data['evidence_checklist']==['대화 내역','이체확인증']
     assert data['extracted_information']['transaction_method'] is None
+
+
+def test_bunjang_phishing_link_chat_flags_real_signals_not_shipping_name():
+    """번개장터 실제 기기 테스트 대화: 외부 결제 링크·카드 정보 입력·플랫폼 결제 오류 핑계·할인 미끼를 잡고, 'GS반값택배'는 가격으로 보지 않는다."""
+    from backend.services.analyzer import rule_suspicious
+    chat = (
+        "∙ 거래방법:\n  ∙ GS반값.CU알뜰택배 1,800원\n"
+        "넵 근데 결제는 제가 보내는 링크에서 해주셔야 돼요\n왜요??\n"
+        "제가 오류 땜에 번개장터 결제를 확인할 수가 없어서요ㅜㅠ\n"
+        "링크에 카드 정보만 입력하시면 돼여\n오천원 싸게 해드릴게여"
+    )
+    found = {f.title: f.explanation for f in rule_suspicious([chat])}
+    assert {"외부 결제 링크 전달", "카드·개인 금융정보 입력 요구", "안전결제 대신 계좌이체 요구"} <= set(found)
+    assert "반값" not in found.get("시세보다 지나치게 저렴한 가격", "")
+    assert "반값" not in " ".join(found.values())
+    assert rule_suspicious(["GS반값택배로 보내드릴게요"]) == []

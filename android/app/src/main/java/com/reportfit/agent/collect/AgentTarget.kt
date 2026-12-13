@@ -14,10 +14,14 @@ data class AgentTarget(val app: AppProfile, val partner: String?) {
         // 음성 인식이 '판매왕 123'처럼 띄어 쓸 수 있어 숫자·영문 꼬리 한 덩어리는 붙여 본다
         private val PARTNER = Regex("""([가-힣A-Za-z0-9_]{2,20}?(?: [0-9A-Za-z_]{1,10})?)\s*(?:님)?\s*(?:한테|에게|이랑|랑)""")
         /** 이름이 아닌 말(사람 이름 자리에 오면 버린다) */
-        private val NOT_NAME = setOf("판매자", "구매자", "상대", "상대방", "누구", "어떤사람", "사람", "그사람", "중고거래", "거래", "사기꾼", "사기", "당근", "카톡", "카카오톡", "동네마켓")
+        private val NOT_NAME = setOf(
+            "판매자", "구매자", "상대", "상대방", "누구", "어떤사람", "사람", "그사람", "중고거래", "거래", "사기꾼", "사기",
+            "당근", "카톡", "카카오톡", "동네마켓", "번개장터", "번장", "번개톡", "크림", "kream", "KREAM",
+        )
 
         fun from(context: Context, text: String?): AgentTarget? {
-            val app = appFrom(context, text.orEmpty()) ?: return null
+            val pm = context.packageManager
+            val app = appFrom(text.orEmpty(), BuildConfig.DEBUG) { pm.getLaunchIntentForPackage(it.packageName) != null } ?: return null
             return AgentTarget(app, partnerFrom(text.orEmpty()))
         }
 
@@ -25,23 +29,22 @@ data class AgentTarget(val app: AppProfile, val partner: String?) {
             .map { it.groupValues[1].removeSuffix("님") }
             .firstOrNull { it.replace(" ", "") !in NOT_NAME && it.any { c -> c.isLetterOrDigit() } }
 
-        private fun appFrom(context: Context, text: String): AppProfile? {
-            val pm = context.packageManager
-            fun installed(p: AppProfile) = pm.getLaunchIntentForPackage(p.packageName) != null
-            val named = when {
-                "당근" in text -> AppProfile.DAANGN
-                "카톡" in text || "카카오" in text -> AppProfile.KAKAO
-                "동네마켓" in text && BuildConfig.DEBUG -> AppProfile.TESTCHAT
-                else -> null
-            }
-            if (named != null) return named.takeIf(::installed)
-            // 앱 이름을 말하지 않았으면 깔려 있는 중고거래 앱 → 카카오톡 순으로 고른다.
+        /** 말에 나온 앱. 없으면 null (기기 확인 없이 단위 테스트할 수 있게 나눴다) */
+        fun namedApp(text: String, debug: Boolean): AppProfile? =
+            AppProfile.ALL.filter { debug || it != AppProfile.TESTCHAT }
+                .firstOrNull { p -> p.spoken?.containsMatchIn(text) == true }
+
+        internal fun appFrom(text: String, debug: Boolean, installed: (AppProfile) -> Boolean): AppProfile? {
+            val named = namedApp(text, debug)
+            if (named != null) return named.takeIf(installed)
+            // 앱 이름을 말하지 않았으면 깔려 있는 중고거래 앱(채팅이 있는 앱 먼저) → 카카오톡 순으로 고른다.
             // 디버그 빌드는 시연용 동네마켓을 먼저 고른다(당근은 에뮬레이터에서 보안 검사로 실행되지 않음).
             return buildList {
-                if (BuildConfig.DEBUG) add(AppProfile.TESTCHAT)
+                if (debug) add(AppProfile.TESTCHAT)
                 add(AppProfile.DAANGN)
+                add(AppProfile.BUNJANG)
                 add(AppProfile.KAKAO)
-            }.firstOrNull(::installed)
+            }.firstOrNull(installed)
         }
     }
 }
