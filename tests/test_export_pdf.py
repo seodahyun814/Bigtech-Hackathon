@@ -37,7 +37,8 @@ def test_pdf_download_contains_korean_and_masks_sensitive_data(kind, export_data
     assert re.search(r'생성일: \d{4}-\d{2}-\d{2} \d{2}:\d{2}', text)
     assert '123456-01-234567' not in text and '010-1234-5678' not in text
     if kind=='statement': assert '직접 수정한 최종 진술입니다' in text and '150,000원' in text and '14:30' in text
-    if kind=='report': assert '사건 경위 타임라인' in text and '판매자가 물품을 보내지' in text and '경찰청' in text
+    # 'report'는 금융기관 상담 참고 자료(5f2765d에서 사건 정리 보고서를 대신함)
+    if kind=='report': assert '금융기관 상담 참고 자료' in text and '송금 정보' in text and '150,000원' in text and '14:30' in text and '이체확인증' in text
     if kind=='evidence': assert '이체확인증' in text and '송금했습니다' in text
 
 
@@ -99,17 +100,38 @@ def test_sparse_case_does_not_invent_person_or_evidence(kind):
     if kind=='evidence': assert '0 / 0개 확보' in text and '등록된 증거자료가 없습니다' in text
 
 
-def test_report_groups_institutions_and_preserves_statuses(export_data):
-    export_data['procedures']=[
-        {'title':'송금 금융기관','group':'priority','status':'준비 중','steps':['은행에 문의']},
-        {'title':'한국소비자원 · 1372','group':'additional','status':'준비 완료','steps':['거래 유형 확인']},
-    ]
-    response=client.post('/api/export-pdf',json={'kind':'report','data':export_data})
+def _report_text(data):
+    response=client.post('/api/export-pdf',json={'kind':'report','data':data})
     assert response.status_code==200
-    text='\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
-    assert '우선 진행 기관' in text and '추가 참고 기관' in text
-    assert '한국소비자원 (1372)' in text and '준비 중' in text and '준비 완료' in text
-    assert '기관 · 준비 중' not in text
+    return '\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
+
+
+def test_report_is_bank_consultation_sheet(export_data):
+    text=_report_text(export_data)
+    for section in ['01 송금 정보','02 상담원에게 설명할 거래 경위','03 상담할 질문','04 준비한 자료']:
+        assert section in text
+    assert '송금 취소나 반환을 요청할 수 있나요?' in text and '카드사' not in text
+
+
+# 번개장터 실제 기기 테스트 사건: 송금 없이 가짜 결제 링크에 카드 정보를 넣게 했다
+CARD_PAYLOAD={'fraud_type':'중고거래 사기','incident_date':'2026-12-13','amount':50000,'counterparty_info':'번개장터 닉네임: 마네21',
+              'description':'번개장터에서 마네21한테 사기당했어요',
+              'chat_history':'[상대] 결제는 제가 보내는 링크에서 해주셔야 돼요\n[상대] 링크에 카드 정보만 입력하시면 돼여'}
+
+
+def test_card_link_report_targets_card_company():
+    text=_report_text({'payload':CARD_PAYLOAD,'result':{},'events':[],'evidence':[]})
+    assert '01 결제·카드 정보' in text and '송금 정보' not in text
+    assert '카드 사용 정지와 재발급' in text and '부정사용 이의제기' in text
+    assert '송금 취소나 반환' not in text
+    assert '카드 승인 내역' in text and '이체확인증' not in text
+
+
+def test_card_link_plus_transfer_report_keeps_bank_questions():
+    payload={**CARD_PAYLOAD,'chat_history':CARD_PAYLOAD['chat_history']+'\n[나] 50,000원 입금했어요'}
+    text=_report_text({'payload':payload,'result':{},'events':[],'evidence':[]})
+    assert '01 송금 정보' in text and '카드 정보를 입력하게 함' in text
+    assert '카드 사용 정지와 재발급' in text and '송금 취소나 반환' in text
 
 
 @pytest.mark.parametrize('kind', ['report','statement','evidence'])
