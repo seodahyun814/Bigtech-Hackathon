@@ -14,6 +14,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from reportlab.platypus import KeepTogether, LongTable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from backend.services.action_plan import BANK_TRANSFER, CARD_PHISHING
 from backend.services.export_pdf import mask_text
 
 FONT = 'NotoSansKRExport'
@@ -203,10 +204,20 @@ def make_pdf(kind, data):
             else: story.extend(group)
     else:
         if kind=='report':
-            heading('01  송금 정보')
             payment=next((x for x in events if x.get('event_id')=='auto-payment'),{})
             account=(answers.get('account') or {}).get('value') or info.get('account_number')
-            fields=[('송금일',payload.get('incident_date')),('송금 시간',payment.get('time')),('송금 금액',f"{payload['amount']:,}원" if isinstance(payload.get('amount'),int) else ''),('상대방 계좌',account),('거래 상대방',payload.get('counterparty_info')),('거래 플랫폼',data.get('platform'))]
+            # 가짜 결제 링크에 카드 정보를 넣게 한 사건이면 은행 송금 대신 카드사 상담에 맞춘다(분석 화면의 대응 순서와 같은 판단)
+            text='\n'.join(str(payload.get(k) or '') for k in ('description','counterparty_info','chat_history'))
+            card=bool(CARD_PHISHING.search(text))
+            bank=bool(account or BANK_TRANSFER.search(text)) or not card
+            amount=f"{payload['amount']:,}원" if isinstance(payload.get('amount'),int) else ''
+            if bank:
+                heading('01  송금 정보')
+                fields=[('송금일',payload.get('incident_date')),('송금 시간',payment.get('time')),('송금 금액',amount),('상대방 계좌',account),('거래 상대방',payload.get('counterparty_info')),('거래 플랫폼',data.get('platform'))]
+                if card: fields.append(('결제 방식','송금 외에 상대방이 보낸 링크에 카드 정보를 입력하게 함'))
+            else:
+                heading('01  결제·카드 정보')
+                fields=[('거래일',payload.get('incident_date')),('거래 금액',amount),('결제 방식','상대방이 보낸 링크에 카드 정보를 입력하게 함'),('거래 상대방',payload.get('counterparty_info')),('거래 플랫폼',data.get('platform'))]
             rows=[[k,v] for k,v in fields if _clean(v)]
             if rows: grid(rows,[W*.27,W*.73],False)
             else: add('송금 정보를 확인한 뒤 상담에 활용해 주세요.','attention')
@@ -216,7 +227,7 @@ def make_pdf(kind, data):
                 box=LongTable([[P(description,'consult_summary')]],colWidths=[W],splitByRow=1,splitInRow=1,hAlign='LEFT')
                 box.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,-1),PALE),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),14),('RIGHTPADDING',(0,0),(-1,-1),14),('TOPPADDING',(0,0),(-1,-1),15),('BOTTOMPADDING',(0,0),(-1,-1),15)]))
                 story.append(Spacer(1,5));story.append(box);story.append(Spacer(1,12))
-            else: add('거래 및 송금 후 경위를 직접 정리해 주세요.','attention')
+            else: add('거래 및 송금 후 경위를 직접 정리해 주세요.' if bank else '거래 경위와 링크에 카드 정보를 입력한 경위를 직접 정리해 주세요.','attention')
             if events:
                 add('사용자가 정리한 사건','small')
                 for e in events:
@@ -226,13 +237,19 @@ def make_pdf(kind, data):
                     line=' · '.join(x for x in [when,title,content if content != title else ''] if x)
                     if line: add('•  '+line)
             heading('03  상담할 질문')
-            for question in ['송금 취소나 반환을 요청할 수 있나요?', '이 거래에서 은행이 확인할 수 있는 조치와 신청 절차는 무엇인가요?', '문의나 신청에 필요한 자료와 접수 경로는 무엇인가요?']:
+            questions=[]
+            if card: questions+=['카드사: 카드 사용 정지와 재발급을 바로 할 수 있나요?', '카드사: 모르는 승인·결제가 있으면 부정사용 이의제기(결제 취소)를 어떻게 신청하나요?']
+            if bank: questions+=['송금 취소나 반환을 요청할 수 있나요?', '이 거래에서 은행이 확인할 수 있는 조치와 신청 절차는 무엇인가요?']
+            questions.append('문의나 신청에 필요한 자료와 접수 경로는 무엇인가요?')
+            for question in questions:
                 add('□  '+question)
             heading('04  준비한 자료')
             named=[e for e in evidence if _clean(e.get('name')) and e.get('collected')]
             if named:
                 for e in named: add('•  '+str(e['name']))
-            else: add('이체확인증과 대화 내역 등 확보한 자료를 확인해 주세요.','small')
+            # 확보한 자료가 없을 때는 갖고 있지 않은 자료 이름을 꺼내지 않고, 어떤 자료를 챙기면 되는지만 안내한다
+            elif card and not bank: add('카드 승인 내역, 상대방이 보낸 결제 링크 주소, 대화 내역 등 확보한 자료를 확인해 주세요.','small')
+            else: add('송금 내역과 대화 내역 등 확보한 자료를 확인해 주세요.','small')
             add('상담 메모: _________________________________________________','body')
             add('계좌번호와 연락처는 보호를 위해 가려져 있습니다. 상담 시 필요한 원본 정보는 직접 확인해 주세요.','small')
         else:
