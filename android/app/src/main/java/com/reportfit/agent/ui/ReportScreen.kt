@@ -53,7 +53,7 @@ fun ReportScreen(app: AppState) {
         onBack = { app.route = Route.NEXT },
         bottom = {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                SecondaryButton("저장·공유", Modifier.weight(1.2f), enabled = file != null) {
+                SecondaryButton("저장/공유", Modifier.weight(1.2f), enabled = file != null) {
                     file?.let { shareReport(context, it) }
                 }
                 PrimaryButton("다음에 할 일 보기", Modifier.weight(1.6f), icon = R.drawable.ic_chevron_right) { app.route = Route.NEXT }
@@ -64,7 +64,7 @@ fun ReportScreen(app: AppState) {
         Lead("이 문서를 경찰 온라인 신고에 첨부하거나, 경찰서에 가져가세요.")
         val shown = pages
         when {
-            failed -> Banner("문서를 열지 못했어요. [저장·공유]로 다른 앱에서 열어 보세요.", BannerKind.ERROR)
+            failed -> Banner("문서를 열지 못했어요. [저장/공유]로 다른 앱에서 열어 보세요.", BannerKind.ERROR)
             shown == null -> Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Brand.Teal600)
             }

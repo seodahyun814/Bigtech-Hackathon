@@ -123,7 +123,7 @@ fun ResultScreen(app: AppState) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("모은 자료를 모두 지울까요?") },
-            text = { Text("이 폰에 저장한 캡처·대화 파일·초안·문서가 지워지고 되돌릴 수 없어요. 필요하면 먼저 [경찰 제출용 문서 만들기]로 저장해 두세요.") },
+            text = { Text("이 폰에 저장한 캡처, 대화 파일, 초안, 문서가 지워지고 되돌릴 수 없어요. 필요하면 먼저 [경찰 제출용 문서 만들기]로 저장해 두세요.") },
             confirmButton = {
                 TextButton({
                     confirmDelete = false

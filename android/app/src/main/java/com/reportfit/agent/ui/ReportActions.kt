@@ -23,13 +23,13 @@ suspend fun openReport(app: AppState): Boolean =
         .onFailure { app.notice = AppNotice("문서를 만들지 못했어요: ${it.message}", BannerKind.ERROR) }
         .isSuccess
 
-fun shareReport(context: Context, file: File) = shareFile(context, file, "application/pdf", "경찰 제출용 문서 저장·공유")
+fun shareReport(context: Context, file: File) = shareFile(context, file, "application/pdf", "경찰 제출용 문서 저장 또는 공유")
 
 /** 원본 캡처·대화 파일·해시 목록 ZIP 을 공유한다. */
 suspend fun shareBundle(app: AppState, context: Context) {
     val id = app.store.current.value?.caseId ?: return
     runCatching { withContext(Dispatchers.IO) { app.store.exportBundle(id) } }
-        .onSuccess { shareFile(context, it, "application/zip", "증거 원본 묶음 저장·공유") }
+        .onSuccess { shareFile(context, it, "application/zip", "증거 원본 묶음 저장 또는 공유") }
         .onFailure { app.notice = AppNotice("증거 묶음을 만들지 못했어요.", BannerKind.ERROR) }
 }
 

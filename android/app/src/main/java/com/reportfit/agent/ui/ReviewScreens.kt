@@ -73,7 +73,7 @@ fun itemDetail(item: EvidenceItem): String = listOfNotNull(
     item.sourceLabel,
     item.chat?.messages?.size?.takeIf { it > 0 }?.let { "메시지 ${it}개" },
     item.images.size.takeIf { it > 0 }?.let { "${it}장" },
-).joinToString(" · ")
+).joinToString(", ")
 
 /** 웹 결과 화면에 넘기는 자료 이름 */
 fun itemTitle(item: EvidenceItem) = "${kindLabel(item)} (${itemDetail(item)})"
@@ -105,7 +105,7 @@ fun ReviewScreen(app: AppState) {
         bottom = {
             if (m.items.isEmpty()) PrimaryButton("자료 모으러 가기") { app.route = Route.METHOD }
             else {
-                PrimaryButton("분석 보내기 · ${kept}개", enabled = kept > 0, icon = R.drawable.ic_sparkle) { send() }
+                PrimaryButton("분석 보내기 (${kept}개)", enabled = kept > 0, icon = R.drawable.ic_sparkle) { send() }
                 Text(
                     "켜 둔 자료만 싹다정리 서버로 보내요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text3,
                     modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -115,7 +115,7 @@ fun ReviewScreen(app: AppState) {
     ) {
         Title("모은 자료를\n확인해 주세요")
         if (m.items.isEmpty()) {
-            EmptyState(R.drawable.illus_empty, "아직 모은 자료가 없어요", "채팅방이나 파일·사진으로 모아 주세요.")
+            EmptyState(R.drawable.illus_empty, "아직 모은 자료가 없어요", "채팅방이나 파일이나 사진으로 모아 주세요.")
             return@Screen
         }
         Lead("신고에 쓰지 않을 자료는 꺼 주세요. 눌러서 내용을 볼 수 있어요.")
@@ -187,7 +187,7 @@ private fun ItemDetail(app: AppState, caseId: String, item: EvidenceItem) {
             HorizontalDivider(color = Brand.Line)
             Text(Masking.mask(preview), style = MaterialTheme.typography.bodyMedium, color = Brand.Navy)
         }
-        Text("계좌·전화번호는 가려서 보여 드려요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text3)
+        Text("계좌번호와 전화번호는 가려서 보여 드려요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text3)
     }
 }
 
@@ -229,7 +229,7 @@ private enum class Field(val label: String, val icon: Int, val keyboard: Keyboar
     AMOUNT("보낸 돈", R.drawable.ic_money, KeyboardType.Number),
     DATE("보낸 날짜 (예: 2026-12-05)", R.drawable.ic_calendar),
     PLATFORM("거래한 곳", R.drawable.ic_store),
-    COUNTERPART("상대방 (닉네임·계좌·연락처)", R.drawable.ic_person, lines = 3),
+    COUNTERPART("상대방 (닉네임, 계좌, 연락처)", R.drawable.ic_person, lines = 3),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -276,7 +276,7 @@ fun DraftScreen(app: AppState) {
                 Text("수정", style = MaterialTheme.typography.labelMedium, color = Brand.Teal600)
             }
             Text(
-                Masking.mask(d.description).ifBlank { "비어 있어요 · 눌러서 입력" }, style = MaterialTheme.typography.bodyLarge,
+                Masking.mask(d.description).ifBlank { "비어 있어요. 눌러서 입력하세요" }, style = MaterialTheme.typography.bodyLarge,
                 color = if (d.description.isBlank()) Brand.Warn else Brand.Navy, maxLines = 5, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -338,7 +338,7 @@ fun DraftScreen(app: AppState) {
 }
 
 private fun lookupBadge(app: AppState): String {
-    val r = app.lookup ?: return "경찰청·더치트"
+    val r = app.lookup ?: return "경찰청, 더치트"
     return when {
         r.anyFound -> "신고 있음"
         r.anyChecked -> "결과 없음"

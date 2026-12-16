@@ -70,14 +70,14 @@ def build_readiness(req: AnalyzeRequest, info: ExtractedInformation) -> list[Rea
         ),
         ReadinessItem(
             id="account", label="상대방 수취 계좌번호", status="ready" if info.account_number else "missing",
-            value=mask(info.account_number), how_to="이체확인증이나 은행 앱 거래내역에서 받는 사람 계좌·은행명을 확인하세요.",
+            value=mask(info.account_number), how_to="이체확인증이나 은행 앱 거래내역에서 받는 사람 계좌와 은행명을 확인하세요.",
         ),
         ReadinessItem(
-            id="counterparty", label="상대방 계정·연락처", status="ready" if who else "missing",
+            id="counterparty", label="상대방 계정과 연락처", status="ready" if who else "missing",
             value=who, how_to="거래 앱의 판매자 프로필(닉네임)과 연락처를 캡처하세요.",
         ),
         ReadinessItem(
-            id="platform", label="거래 플랫폼·게시글", status="ready" if info.platform else "missing",
+            id="platform", label="거래 플랫폼과 게시글", status="ready" if info.platform else "missing",
             value=info.platform, how_to="판매 게시글 URL을 복사하고 화면을 캡처하세요. 삭제되면 확보가 어렵습니다.",
         ),
         ReadinessItem(
@@ -86,11 +86,11 @@ def build_readiness(req: AnalyzeRequest, info: ExtractedInformation) -> list[Rea
         ),
         ReadinessItem(
             id="transfer_receipt", label="이체확인증", status="prepare",
-            how_to="은행 앱의 거래내역에서 '이체확인증'을 발급·저장하세요(수취 계좌가 보이게).",
+            how_to="은행 앱의 거래내역에서 '이체확인증'을 발급해 저장하세요(수취 계좌가 보이게).",
         ),
         ReadinessItem(
             id="id_card", label="신분증", status="prepare",
-            how_to="경찰서 방문·진술 때 필요합니다.",
+            how_to="경찰서에 가서 진술할 때 필요합니다.",
         ),
     ]
     if card and not bank:
@@ -101,12 +101,12 @@ def build_readiness(req: AnalyzeRequest, info: ExtractedInformation) -> list[Rea
             how_to="채팅방의 링크 주소를 길게 눌러 복사해 두세요. 링크는 다시 누르지 마세요.",
         ))
         items.insert(len(items) - 1, ReadinessItem(
-            id="card_history", label="카드 승인·결제 내역", status="prepare",
+            id="card_history", label="카드 승인과 결제 내역", status="prepare",
             how_to="카드사 앱이나 고객센터에서 그 무렵 승인 내역을 확인해 캡처하세요(결제가 없어도 '없음'을 확인).",
         ))
     elif card:
         items.insert(len(items) - 1, ReadinessItem(
-            id="card_history", label="카드 승인·결제 내역", status="prepare",
+            id="card_history", label="카드 승인과 결제 내역", status="prepare",
             how_to="링크에 카드 정보를 넣었다면 카드사 앱에서 승인 내역도 캡처하세요.",
         ))
     return items
@@ -126,7 +126,7 @@ def build_next_actions(req: AnalyzeRequest, info: ExtractedInformation) -> list[
     )
     bank_detail += "중고물품 거래는 보이스피싱 피해구제(지급정지)가 자동 적용되지 않을 수 있어 경찰 신고와 함께 진행해야 합니다."
 
-    lookup_target = " · ".join(x for x in (mask(info.contact), account) if x)
+    lookup_target = ", ".join(x for x in (mask(info.contact), account) if x)
     lookup_detail = (
         f"{lookup_target}로 최근 3개월 사기 신고 이력을 조회하세요. 결과가 없어도 안전하다는 뜻은 아닙니다."
         if lookup_target else
@@ -144,19 +144,19 @@ def build_next_actions(req: AnalyzeRequest, info: ExtractedInformation) -> list[
                 + (f"{date} 전후로 " if date else "")
                 + "모르는 결제가 있으면 부정사용으로 이의제기(결제 취소)를 신청하세요. 링크는 다시 누르지 마세요."
             ),
-            where="카드사 고객센터(카드 뒷면) · 금융감독원 1332",
+            where="카드사 고객센터(카드 뒷면), 금융감독원 1332",
         ))
     if bank:
         money.append(ActionItem(
             when="지금 바로", title="송금한 은행 고객센터에 전화", detail=bank_detail,
-            where="송금한 은행 고객센터 · 금융감독원 1332",
+            where="송금한 은행 고객센터, 금융감독원 1332",
         ))
     evidence = "이체확인증과 대화 캡처" if bank and not card else (
         "카드 승인 내역, 결제 링크 주소, 대화 캡처" if not bank else "이체확인증, 카드 승인 내역, 대화 캡처")
 
     return money + [
         ActionItem(
-            when="지금 바로", title=f"{platform} 게시글·프로필 캡처",
+            when="지금 바로", title=f"{platform} 게시글과 프로필 캡처",
             detail=f"{seller}계정이 탈퇴하거나 게시글이 지워지기 전에 게시글 URL, 판매자 프로필, 채팅방 전체를 캡처하세요.",
             where=platform,
         ),
@@ -171,7 +171,7 @@ def build_next_actions(req: AnalyzeRequest, info: ExtractedInformation) -> list[
         ),
         ActionItem(
             when="신고 후", title="경찰서 방문 진술",
-            detail="신분증과 함께 이 화면에서 내려받은 사건 정리 보고서·진술서·증거 체크리스트 PDF를 가져가세요.",
+            detail="신분증과 함께 이 화면에서 내려받은 사건 정리 보고서, 진술서, 증거 체크리스트 PDF를 가져가세요.",
             where="관할 경찰서",
         ),
     ]
@@ -184,7 +184,7 @@ def build_action_plan(req: AnalyzeRequest, info: ExtractedInformation, guides: l
     missing = [r.label for r in inputs if r.status == "missing"]
 
     headline = f"신고에 필요한 정보 {len(inputs)}개 중 {len(ready)}개 확인"
-    headline += f" · 남은 정보: {', '.join(missing)}" if missing else " · 입력 정보는 모두 확인됐어요"
+    headline += f". 남은 정보: {', '.join(missing)}" if missing else ". 입력 정보는 모두 확인됐어요"
 
     # 공식 가이드의 출처 URL이 바뀌면 그쪽을 따른다.
     urls = {g.step: g.source_url for g in guides if g.source_url}

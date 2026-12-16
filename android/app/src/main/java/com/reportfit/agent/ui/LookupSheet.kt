@@ -101,7 +101,7 @@ fun LookupSheet(app: AppState, onDismiss: () -> Unit) {
 
             AppCard {
                 Text("① 경찰청 사기 피해 신고 이력", style = MaterialTheme.typography.titleMedium, color = Brand.Navy)
-                Text("경찰에 사기 피해로 신고된 전화·계좌인지 알려 주는 공식 조회예요. 열린 화면에서 [조회하기] › 로그인 › 번호 붙여 넣기 순서로 해요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text2)
+                Text("경찰에 사기 피해로 신고된 전화번호나 계좌인지 알려 주는 공식 조회예요. 열린 화면에서 [조회하기] › 로그인 › 번호 붙여 넣기 순서로 해요.", style = MaterialTheme.typography.bodySmall, color = Brand.Text2)
                 SecondaryButton("경찰청에서 조회 (번호 복사)", icon = R.drawable.ic_shield) { copyAndOpen(POLICE_LOOKUP_URL) }
                 ResultChips(police) { police = it }
             }

@@ -76,7 +76,7 @@ fun MethodScreen(app: AppState) {
         step = 1,
         onBack = { app.route = Route.HOME },
         bottom = {
-            PrimaryButton(if (count > 0) "모은 자료 확인하기 · ${count}개" else "자료를 모으면 다음으로 갈 수 있어요", enabled = count > 0) {
+            PrimaryButton(if (count > 0) "모은 자료 확인하기 (${count}개)" else "자료를 모으면 다음으로 갈 수 있어요", enabled = count > 0) {
                 app.notice = null
                 app.route = Route.REVIEW
             }
@@ -86,7 +86,7 @@ fun MethodScreen(app: AppState) {
         Lead("편한 방법 하나만 골라도 돼요.")
         // 방금 일어난 일을 먼저 알려 준다
         when (val s = collecting) {
-            is Collection.State.Done -> Banner("${s.reason} · 메시지 ${s.messages}개", BannerKind.OK) { com.reportfit.agent.collect.Collection.reset() }
+            is Collection.State.Done -> Banner("${s.reason} (메시지 ${s.messages}개)", BannerKind.OK) { com.reportfit.agent.collect.Collection.reset() }
             is Collection.State.Failed -> Banner(s.message, BannerKind.ERROR) { com.reportfit.agent.collect.Collection.reset() }
             else -> app.notice?.let { Banner(it.text, it.kind) { app.notice = null } }
         }
@@ -100,7 +100,7 @@ fun MethodScreen(app: AppState) {
         ChoiceTile(R.drawable.illus_tile_file, "카톡 대화 파일 올리기", "카톡 ‘대화 내보내기’로 만든 파일") {
             app.route = Route.KAKAO_GUIDE
         }
-        ChoiceTile(R.drawable.illus_tile_photo, "사진·캡처 고르기", "입금 내역, 이미 찍어 둔 캡처") {
+        ChoiceTile(R.drawable.illus_tile_photo, "사진이나 캡처 고르기", "입금 내역, 이미 찍어 둔 캡처") {
             pickPhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
     }
@@ -168,7 +168,7 @@ fun ChatGuideScreen(app: AppState) {
         bottom = {
             apps.forEachIndexed { i, p ->
                 val launch = context.packageManager.getLaunchIntentForPackage(p.packageName)
-                val label = if (launch != null) "${p.label} 열기" else "${p.label} · 설치되지 않음"
+                val label = if (launch != null) "${p.label} 열기" else "${p.label} (설치되지 않음)"
                 val open = { context.startActivity(launch!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 if (i == 0 && launch != null) PrimaryButton(label, onClick = open)
                 else SecondaryButton(label, enabled = launch != null, onClick = open)
@@ -177,8 +177,8 @@ fun ChatGuideScreen(app: AppState) {
     ) {
         Title("채팅방에서\n이렇게 모아요")
         when (val s = collecting) {
-            is Collection.State.Running -> Banner("모으는 중… 화면 ${s.pages}장 · 메시지 ${s.messages}개", BannerKind.INFO)
-            is Collection.State.Done -> Banner("${s.reason} · 메시지 ${s.messages}개", BannerKind.OK)
+            is Collection.State.Running -> Banner("모으는 중… 화면 ${s.pages}장, 메시지 ${s.messages}개", BannerKind.INFO)
+            is Collection.State.Done -> Banner("${s.reason} (메시지 ${s.messages}개)", BannerKind.OK)
             else -> Unit
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

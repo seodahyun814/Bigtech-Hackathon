@@ -35,6 +35,8 @@ log = logging.getLogger(__name__)
 LLM_TIMEOUT = float(os.getenv("EVIDENCE_LLM_TIMEOUT", "50"))
 MAX_LLM_IMAGES = int(os.getenv("EVIDENCE_MAX_LLM_IMAGES", "20"))
 CHAT_LIMIT = 20000  # AnalyzeRequest.chat_history 최대 길이
+# 화면 한 장 자료에서 뺄 앱 버튼 이름(당근 프로필 화면에서 실제로 섞여 들어온 것들)
+SCREEN_CHROME = {"위로 이동", "공유하기", "검색하기", "모아보기", "프로필", "더보기", "Navigate back", "Navigate up", "뒤로 가기"}
 DESC_LIMIT = 5000
 
 # 앱 패키지 → 화면에 보일 이름. 거래 플랫폼인 앱만 platform 후보가 된다.
@@ -178,7 +180,7 @@ def collect(manifest: EvidenceManifest, uploads: dict[str, Upload]) -> Collected
                 c.counterparts.append((label, item.chat.counterpart))
             if SOURCE_APPS.get(item.source_app or "", ("", False))[1]:
                 c.market_labels.append(label)
-            head = " · ".join(x for x in (f"{label} 채팅", item.chat.counterpart and f"상대 {item.chat.counterpart}", item.chat.title) if x)
+            head = ", ".join(x for x in (f"{label} 채팅", item.chat.counterpart and f"상대 {item.chat.counterpart}", item.chat.title) if x)
             lines.append(f"=== {head} ===")
             last_date: Optional[str] = None
             for msg in item.chat.messages:
@@ -194,7 +196,8 @@ def collect(manifest: EvidenceManifest, uploads: dict[str, Upload]) -> Collected
             if SOURCE_APPS.get(item.source_app or "", ("", False))[1]:
                 c.market_labels.append(label)
             lines.append(f"=== {label} 화면 ===")
-            lines.extend(t for t in item.screen_text if t.strip())
+            # 접근성 트리에 함께 읽힌 버튼 이름(공유하기·위로 이동 등)과 구분점은 화면 내용이 아니라서 뺀다
+            lines.extend(t for t in item.screen_text if t.strip() and t.strip() not in SCREEN_CHROME and re.search(r"[0-9A-Za-z가-힣]", t))
         elif item.kind == "kakao_export":
             up = uploads.get(item.file or "")
             if up is None:
@@ -321,7 +324,7 @@ def rule_notes(manifest: EvidenceManifest) -> list[EvidenceNote]:
         elif item.kind == "kakao_export":
             notes.append(EvidenceNote(item_id=item.id, label="카카오톡 대화 내보내기 파일", why="대화 전체를 시간순 원문으로 보관"))
         elif item.kind == "single_screen":
-            notes.append(EvidenceNote(item_id=item.id, label=f"{label} 화면 캡처", why="게시글·프로필·송금 내역 등 대화 밖의 정보"))
+            notes.append(EvidenceNote(item_id=item.id, label=f"{label} 화면 캡처", why="게시글, 프로필, 송금 내역 등 대화 밖의 정보"))
         else:
             notes.append(EvidenceNote(item_id=item.id, label=f"사진으로 추가한 캡처 {len(item.images)}장", why="앱이 직접 수집하지 못한 화면 자료"))
     return notes
