@@ -298,7 +298,7 @@ fun SummaryRow(@DrawableRes icon: Int, label: String, value: String, onClick: ()
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodySmall, color = Brand.Text3)
             Text(
-                if (missing) "비어 있어요 · 눌러서 입력" else value,
+                if (missing) "비어 있어요. 눌러서 입력하세요" else value,
                 style = MaterialTheme.typography.titleMedium, color = if (missing) Brand.Warn else Brand.Navy,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )

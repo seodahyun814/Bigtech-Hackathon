@@ -97,7 +97,7 @@ private fun AppRoot(app: AppState) {
             Working.IMPORT -> BusyScreen(R.drawable.illus_working, "자료를 담고 있어요", listOf("파일을 읽는 중", "폰에 안전하게 저장하는 중"), "잠시만 기다려 주세요.")
             Working.EXTRACT -> BusyScreen(
                 R.drawable.illus_working, "자료를 정리하고 있어요",
-                listOf("대화를 시간순으로 맞추는 중", "금액·날짜·계좌를 찾는 중", "신고 초안을 쓰는 중"),
+                listOf("대화를 시간순으로 맞추는 중", "금액, 날짜, 계좌를 찾는 중", "신고 초안을 쓰는 중"),
                 "최대 1분 걸려요. 앱을 닫지 말아 주세요.",
             )
             Working.ANALYZE -> BusyScreen(

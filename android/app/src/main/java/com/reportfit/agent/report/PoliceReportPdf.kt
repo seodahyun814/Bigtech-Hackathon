@@ -59,7 +59,7 @@ class PoliceReportPdf(
 
     private fun cover(w: Writer) {
         w.text("사이버사기 피해 신고 자료", 22f, bold = true, color = NAVY, after = 6f)
-        w.text("작성일 ${LocalDate.now()}  ·  자료 번호 ${manifest.caseId}", 10f, color = GRAY, after = 4f)
+        w.text("작성일 ${LocalDate.now()}    자료 번호 ${manifest.caseId}", 10f, color = GRAY, after = 4f)
         w.text(
             "피해자가 직접 모은 자료를 싹다정리(AI 도우미)이 정리한 문서입니다. 사실과 다른 내용은 고쳐서 제출하세요. " +
                 "AI 분석은 참고용이며 사기 여부를 확정하지 않습니다.",
@@ -77,7 +77,7 @@ class PoliceReportPdf(
             "피해 금액" to (draft.amountValue ?: ex?.str("amount")?.toLongOrNull())?.let { "%,d원".format(it) }.orEmpty(),
             "거래한 곳" to draft.platform.ifBlank { ex?.str("platform").orEmpty() },
             "송금 방식" to ex?.str("transaction_method").orEmpty(),
-            "상대방 이름·닉네임" to ex?.str("counterparty_name").orEmpty(),
+            "상대방 이름(닉네임)" to ex?.str("counterparty_name").orEmpty(),
             "상대방 계좌" to ex?.str("account_number").orEmpty(),
             "상대방 연락처" to ex?.str("contact").orEmpty(),
             "상대방 정보(입력)" to draft.counterparty,
@@ -116,7 +116,7 @@ class PoliceReportPdf(
         if (l.account.isNotBlank()) w.field("조회한 계좌번호", l.account)
         w.field("경찰청 신고 이력", l.police.label)
         w.field("더치트 피해 사례", l.thecheat.label)
-        w.text("조회일 ${l.checkedOn} · 피해자가 경찰청·더치트 조회 화면에서 직접 확인한 결과입니다. 이력이 없어도 안전하다는 뜻은 아닙니다.", 9f, color = GRAY, after = 8f)
+        w.text("조회일 ${l.checkedOn}. 피해자가 경찰청과 더치트 조회 화면에서 직접 확인한 결과입니다. 이력이 없어도 안전하다는 뜻은 아닙니다.", 9f, color = GRAY, after = 8f)
     }
 
     private fun evidenceList(w: Writer) {
@@ -126,10 +126,10 @@ class PoliceReportPdf(
         if (items.isEmpty()) w.text("모은 자료가 없습니다.", 10f, after = 8f)
         items.forEachIndexed { i, it ->
             w.text("증거 ${i + 1}. ${itemTitle(it)}", 10.5f, bold = true, after = 2f)
-            val meta = listOfNotNull(it.sourceLabel ?: it.sourceApp, it.capturedAt?.let { t -> "수집 $t" }).joinToString(" · ")
+            val meta = listOfNotNull(it.sourceLabel ?: it.sourceApp, it.capturedAt?.let { t -> "수집 $t" }).joinToString(", ")
             if (meta.isNotBlank()) w.text(meta, 9f, color = GRAY, indent = 14f, after = 2f)
             it.images.forEach { img ->
-                w.text("${img.file}  ${if (img.captureBlocked) "(앱 화면 보호로 캡처 안 됨 · 글자만 수집)" else "SHA-256 ${img.sha256.orEmpty()}"}", 8f, color = GRAY, indent = 14f, after = 1f)
+                w.text("${img.file}  ${if (img.captureBlocked) "(앱 화면 보호로 캡처 안 됨, 글자만 수집)" else "SHA-256 ${img.sha256.orEmpty()}"}", 8f, color = GRAY, indent = 14f, after = 1f)
             }
             it.file?.let { f -> w.text("$f  SHA-256 ${it.sha256.orEmpty()}", 8f, color = GRAY, indent = 14f, after = 1f) }
             w.gap(4f)
@@ -144,7 +144,7 @@ class PoliceReportPdf(
         w.heading("대화 기록")
         withChat.forEach { it ->
             val n = items.indexOf(it) + 1
-            w.text("증거 $n. ${itemTitle(it)}" + (it.chat?.counterpart?.let { c -> " · 상대방 $c" } ?: ""), 10.5f, bold = true, after = 4f)
+            w.text("증거 $n. ${itemTitle(it)}" + (it.chat?.counterpart?.let { c -> ", 상대방 $c" } ?: ""), 10.5f, bold = true, after = 4f)
             val msgs = it.chat?.messages.orEmpty()
             if (msgs.isNotEmpty()) {
                 var lastDate: String? = null
@@ -170,7 +170,7 @@ class PoliceReportPdf(
         shots.forEachIndexed { i, (item, img) ->
             val bmp = decode(fileOf(img.file)) ?: return@forEachIndexed
             try {
-                w.image(bmp, "그림 ${i + 1}. 증거 ${items.indexOf(item) + 1} ${kindShort(item)} · ${img.file}")
+                w.image(bmp, "그림 ${i + 1}. 증거 ${items.indexOf(item) + 1} ${kindShort(item)} (${img.file})")
             } finally {
                 bmp.recycle()
             }
@@ -217,14 +217,14 @@ class PoliceReportPdf(
             page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_W.toInt(), PAGE_H.toInt(), no).create())
             y = MARGIN
             if (no > 1) {
-                paint(8f, GRAY).let { p -> canvas.drawText("사이버사기 피해 신고 자료 · $caseId", MARGIN, MARGIN - 18f, p) }
+                paint(8f, GRAY).let { p -> canvas.drawText("사이버사기 피해 신고 자료 ($caseId)", MARGIN, MARGIN - 18f, p) }
             }
         }
 
         private fun footer(c: Canvas) {
             val p = paint(8f, GRAY)
             c.drawText("$no 쪽", PAGE_W - MARGIN - p.measureText("$no 쪽"), PAGE_H - 24f, p)
-            c.drawText("싹다정리로 정리 · AI 정리 내용은 참고용", MARGIN, PAGE_H - 24f, p)
+            c.drawText("싹다정리로 정리했어요. AI 정리 내용은 참고용이에요", MARGIN, PAGE_H - 24f, p)
         }
 
         private fun ensure(h: Float) { if (y + h > PAGE_H - MARGIN) newPage() }

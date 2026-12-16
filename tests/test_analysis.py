@@ -77,7 +77,7 @@ def test_analyze_sparse_case_marks_missing_and_nulls():
     info = data["extracted_information"]
     assert info["amount"] is None and info["account_number"] is None and info["contact"] is None
     missing = data["missing_information"]
-    for item in ("거래일", "거래 금액", "상대방 정보(계정명·연락처)", "상대방과의 대화 내용"):
+    for item in ("거래일", "거래 금액", "상대방 정보(계정명, 연락처)", "상대방과의 대화 내용"):
         assert item in missing
     assert "[직접 입력해 주세요]" in data["statement_draft"]
 
@@ -189,7 +189,16 @@ def test_bunjang_phishing_link_chat_flags_real_signals_not_shipping_name():
         "링크에 카드 정보만 입력하시면 돼여\n오천원 싸게 해드릴게여"
     )
     found = {f.title: f.explanation for f in rule_suspicious([chat])}
-    assert {"외부 결제 링크 전달", "카드·개인 금융정보 입력 요구", "안전결제 대신 계좌이체 요구"} <= set(found)
+    assert {"외부 결제 링크 전달", "카드, 개인 금융정보 입력 요구", "안전결제 대신 계좌이체 요구"} <= set(found)
     assert "반값" not in found.get("시세보다 지나치게 저렴한 가격", "")
     assert "반값" not in " ".join(found.values())
     assert rule_suspicious(["GS반값택배로 보내드릴게요"]) == []
+
+
+def test_method_card_link_not_mistaken_for_cash_by_listing_text():
+    """번개장터 상품 카드의 '직거래 가능'은 결제 방식이 아니다. 링크에 카드 정보를 넣게 했으면 그것을 결제 방식으로 본다."""
+    from backend.services.extractor import find_method
+    listing = "∙ 거래방법:\n  ∙ 일반택배 2,000원\n  ∙ 직거래 가능\n"
+    assert find_method(listing + "넵 근데 결제는 제가 보내는 링크에서 해주셔야 돼요\n링크에 카드 정보만 입력하시면 돼여") == "결제 링크(카드 정보 입력)"
+    assert find_method(listing) is None
+    assert find_method("역삼역에서 직거래로 만나서 현금 드렸어요") == "현금(직거래)"

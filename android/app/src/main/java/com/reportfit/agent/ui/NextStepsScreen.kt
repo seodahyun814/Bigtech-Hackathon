@@ -72,8 +72,29 @@ private class CaseFacts(app: AppState) {
         if (seller.isNotBlank()) add("받는 사람(상대방): $seller")
     }.joinToString("\n")
 
+    /**
+     * 상대가 보낸 가짜 결제 링크에 카드 정보를 넣게 한 사건(돈은 은행 송금이 아니라 카드로 빠져나간다).
+     * 서버 분석의 결제 방식이 우선이고, 없으면 대화에서 같은 표현을 찾는다(서버 action_plan.payment_kind 와 같은 판단).
+     */
+    val card = x("transaction_method")?.contains("카드 정보") == true || CARD.containsMatchIn(text)
+    /** 계좌로 돈을 보낸 흔적. 카드 사건이 아니면 지금처럼 송금 사건으로 본다 */
+    val bankSent = account.isNotBlank() || SENT.containsMatchIn(text) || !card
+    /** 카드 정보만 넘어가고 송금은 없었던 사건 → 1단계를 카드사로 바꾼다 */
+    val cardOnly get() = card && !bankSent
+
+    /** 카드사에 전화할 때 읽을 내용 */
+    fun cardScript(): String = buildList {
+        add("중고거래 상대가 보낸 가짜 결제 링크에 카드 정보를 입력했어요.")
+        add("카드 사용 정지와 재발급을 요청하고, 모르는 결제가 있으면 이의제기하고 싶어요.")
+        if (date.isNotBlank()) add("거래한 날: $date")
+        if (amount.isNotBlank()) add("거래 금액: $amount")
+        if (seller.isNotBlank()) add("상대방: $seller" + if (platform.isNotBlank()) " ($platform)" else "")
+    }.joinToString("\n")
+
     companion object {
         private val BANK = Regex("""[가-힣A-Za-z]{1,8}은행|카카오뱅크|토스뱅크|케이뱅크|새마을금고|우체국|신협""")
+        private val CARD = Regex("""카드\s*(?:정보|번호|비밀번호)|카드로\s*결제|(?:보내(?:는|준|드린|드릴)|드리는|드린)\s*(?:링크|주소|URL)""")
+        private val SENT = Regex("""(?:입금|송금|이체)\s*(?:했|완료|해\s*드렸|하였)|계좌로\s*(?:보냈|보내\s*드렸)""")
     }
 }
 
@@ -136,8 +157,25 @@ fun NextStepsScreen(app: AppState) {
         Pill("5단계 중 ${order.count(::isDone)}단계 끝")
         app.notice?.let { Banner(it.text, it.kind) { app.notice = null } }
 
-        // 1. 은행
-        StepCard(
+        // 1. 카드사(링크에 카드 정보만 넣은 사건) 또는 은행
+        if (facts.cardOnly) StepCard(
+            1, "bank", "지금 바로", "카드사에 카드 정지 요청", "에이전트가 전화로 말할 내용을 정리해 뒀어요",
+            isDone("bank"), firstOpen == "bank", { toggle("bank") },
+            where = "카드 뒷면의 카드사 고객센터 (카드사 앱 › 고객센터 › 분실, 도난 신고). 번호를 모르면 금융감독원 1332",
+            how = listOf(
+                "카드사 고객센터에 전화해 “가짜 결제 링크에 카드 정보를 입력했어요”라고 말해요.",
+                "카드 사용 정지와 재발급을 요청해요.",
+                "카드사 앱에서 승인 내역을 보고, 모르는 결제가 있으면 부정사용 이의제기(결제 취소)를 신청해요.",
+                "상대가 보낸 링크는 다시 누르지 말고 주소만 복사해 두세요.",
+            ),
+            note = "카드 정보가 넘어가면 나중에 다른 곳에서 결제될 수 있어요. 결제가 아직 없어도 정지부터 해 두세요. 오늘 안에 경찰 신고(4단계)도 해 주세요.",
+        ) {
+            ScriptBox("말할 내용", facts.cardScript())
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                SecondaryButton("내용 복사", Modifier.weight(1f), icon = R.drawable.ic_file) { copyText(context, facts.cardScript(), "말할 내용을 복사했어요.") }
+                SecondaryButton("1332 전화", Modifier.weight(1f), icon = R.drawable.ic_device) { dial(context, "1332") }
+            }
+        } else StepCard(
             1, "bank", "지금 바로", "내 은행에 사기 피해 알리기", "에이전트가 전화로 말할 내용을 정리해 뒀어요",
             isDone("bank"), firstOpen == "bank", { toggle("bank") },
             where = "돈을 보낸 내 은행 고객센터 (은행 앱 › 고객센터 › 전화 상담). 번호를 모르면 금융감독원 1332",
@@ -147,7 +185,8 @@ fun NextStepsScreen(app: AppState) {
                 "받은 계좌에 지급정지 등 할 수 있는 조치가 있는지 물어봐요.",
                 "상담원 이름과 통화 시각을 메모해 두세요.",
             ),
-            note = "중고거래 같은 물품 사기는 보이스피싱과 달리 은행이 바로 지급정지를 못 할 수 있어요. 그래서 오늘 안에 경찰 신고(4단계)도 꼭 해 주세요.",
+            note = "중고거래 같은 물품 사기는 보이스피싱과 달리 은행이 바로 지급정지를 못 할 수 있어요. 그래서 오늘 안에 경찰 신고(4단계)도 꼭 해 주세요." +
+                if (facts.card) " 상대가 보낸 링크에 카드 정보도 입력했다면 카드사에도 바로 정지를 요청하세요." else "",
         ) {
             ScriptBox("말할 내용", facts.callScript(masked = true))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
@@ -158,7 +197,7 @@ fun NextStepsScreen(app: AppState) {
 
         // 2. 캡처 (에이전트)
         StepCard(
-            2, "capture", "지금 바로", "$where 게시글·상대 프로필 캡처", "에이전트가 캡처해요",
+            2, "capture", "지금 바로", "$where 게시글과 상대 프로필 캡처", "에이전트가 캡처해요",
             isDone("capture"), firstOpen == "capture", { toggle("capture") },
             where = "$where 앱 › 판매 게시글, 상대방 프로필",
             how = listOf(
@@ -178,7 +217,7 @@ fun NextStepsScreen(app: AppState) {
         StepCard(
             3, "lookup", "오늘 안에", "상대방 사기 신고 이력 조회", "에이전트가 번호를 찾아 준비해요",
             isDone("lookup"), firstOpen == "lookup", { toggle("lookup") },
-            where = "경찰민원24 › 사이버 사기 피해신고 이력조회 (로그인 필요) · 더치트 웹 검색",
+            where = "경찰민원24 › 사이버 사기 피해신고 이력조회 (로그인 필요), 더치트 웹 검색",
             how = listOf(
                 "[조회 준비]에서 에이전트가 대화에서 찾은 번호를 확인해요.",
                 "[경찰청에서 조회]를 누르면 번호가 복사되고 조회 화면이 열려요.",
@@ -188,7 +227,7 @@ fun NextStepsScreen(app: AppState) {
             note = "경찰 사이트는 본인 로그인이 필요해서 로그인과 [조회] 버튼은 직접 눌러 주세요.",
         ) {
             app.lookup?.let { l ->
-                Banner("경찰청: ${l.police.label} · 더치트: ${l.thecheat.label}", if (l.anyFound) BannerKind.ERROR else BannerKind.OK)
+                Banner("경찰청: ${l.police.label}, 더치트: ${l.thecheat.label}", if (l.anyFound) BannerKind.ERROR else BannerKind.OK)
             }
             PrimaryButton(if (app.lookup == null) "조회 준비" else "조회 결과 고치기", icon = R.drawable.ic_shield) { lookupOpen = true }
         }
@@ -200,9 +239,11 @@ fun NextStepsScreen(app: AppState) {
             where = "경찰청 사이버범죄 신고시스템(ECRM) › [신고하기]",
             how = listOf(
                 "[ECRM 열기] › 첫 화면 [신고하기] › 절차 안내에서 [확인]",
-                "개인정보 수집·이용에 동의하고 휴대전화로 본인인증",
-                "신고서에 피해 일시·장소(게시글 주소)·계좌번호·은행명·범행 방법을 적어요. [진술서 복사]로 붙여 넣으면 돼요.",
-                "대화 캡처·이체확인증·경찰 제출용 문서(PDF)를 첨부해요.",
+                "개인정보 수집과 이용에 동의하고 휴대전화로 본인인증",
+                if (facts.cardOnly) "신고서에 피해 일시, 장소(게시글 주소), 상대가 보낸 결제 링크, 범행 방법을 적어요. [진술서 복사]로 붙여 넣으면 돼요."
+                else "신고서에 피해 일시, 장소(게시글 주소), 계좌번호, 은행명, 범행 방법을 적어요. [진술서 복사]로 붙여 넣으면 돼요.",
+                if (facts.cardOnly) "대화 캡처, 카드 승인 내역, 경찰 제출용 문서(PDF)를 첨부해요."
+                else "대화 캡처, 이체확인증, 경찰 제출용 문서(PDF)를 첨부해요.",
                 "접수번호를 메모해 두세요.",
             ),
             note = "온라인 접수는 ‘임시접수’예요. 경찰서에 가서 진술해야 정식 접수가 돼요(5단계). 신고는 피해자 본인만 할 수 있어요.",
@@ -217,10 +258,10 @@ fun NextStepsScreen(app: AppState) {
         StepCard(
             5, "visit", "신고 후", "경찰서 방문 (정식접수)", null,
             isDone("visit"), firstOpen == "visit", { toggle("visit") },
-            where = "관할 경찰서 · 평일 오전 9시~오후 6시",
+            where = "관할 경찰서 (평일 오전 9시~오후 6시)",
             how = listOf(
-                "평일 낮에 관할 경찰서에 가요. 야간·주말에 가려면 182(유료)로 먼저 전화해 시간을 맞춰요.",
-                "가져갈 것: 신분증, 경찰 제출용 문서(PDF), 이체확인증, 대화가 남아 있는 휴대폰",
+                "평일 낮에 관할 경찰서에 가요. 야간이나 주말에 가려면 182(유료)로 먼저 전화해 시간을 맞춰요.",
+                "가져갈 것: 신분증, 경찰 제출용 문서(PDF), " + (if (facts.cardOnly) "카드 승인 내역" else "이체확인증") + ", 대화가 남아 있는 휴대폰",
                 "온라인 임시접수 번호를 말하고 진술해요.",
             ),
             note = "대화방과 거래 앱 계정은 수사가 끝날 때까지 지우지 마세요.",

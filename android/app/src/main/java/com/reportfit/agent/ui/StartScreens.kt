@@ -286,7 +286,7 @@ fun ConsentScreen(app: AppState) {
                 app.consentGiven = true
                 if (ready) launchAgent(app, pending!!) else { app.route = Route.CHAT_GUIDE; openAccessibilitySettings(context) }
             }
-            SecondaryButton("동의 안 함 · 파일이나 사진으로 올릴게요") {
+            SecondaryButton("동의 안 함 (파일이나 사진으로 올릴게요)") {
                 app.consentGiven = false
                 app.pendingMission = null
                 app.route = app.collectReturn ?: Route.METHOD
@@ -297,11 +297,11 @@ fun ConsentScreen(app: AppState) {
         Title("채팅을 대신 모으려면\n권한이 필요해요")
         Lead("싹다정리는 접근성 서비스를 이렇게만 써요.")
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            InfoRow(R.drawable.ic_eye, "회원님이 사기 피해를 말한 뒤에만, 그 상대와의 채팅방·거래 게시글·상대 프로필의 글자를 읽고 화면을 캡처해요.")
-            InfoRow(R.drawable.ic_chat, "대상 앱은 당근·번개장터·KREAM·카카오톡뿐이에요. 채팅방을 찾을 때 목록을 훑어보지만 다른 대화방은 열지 않아요. KREAM은 채팅이 없어 구매 내역만 담아요.")
+            InfoRow(R.drawable.ic_eye, "회원님이 사기 피해를 말한 뒤에만, 그 상대와의 채팅방, 거래 게시글, 상대 프로필의 글자를 읽고 화면을 캡처해요.")
+            InfoRow(R.drawable.ic_chat, "대상 앱은 당근, 번개장터, KREAM, 카카오톡뿐이에요. 채팅방을 찾을 때 목록을 훑어보지만 다른 대화방은 열지 않아요. KREAM은 채팅이 없어 구매 내역만 담아요.")
             InfoRow(R.drawable.ic_device, "모은 자료는 이 폰에 저장하고, 다 모으면 정리를 위해 싹다정리 서버로 보내요.")
             InfoRow(R.drawable.ic_sparkle, "서버는 신고 자료를 만들려고 AI(Anthropic Claude)로 분석하고, 끝나면 원본을 저장하지 않아요.")
-            InfoRow(R.drawable.ic_no_send, "채팅방·게시글·프로필을 여는 것만 해요. 메시지를 보내거나 결제·송금 버튼은 누르지 않아요.")
+            InfoRow(R.drawable.ic_no_send, "채팅방, 게시글, 프로필을 여는 것만 해요. 메시지를 보내거나 결제, 송금 버튼은 누르지 않아요.")
             InfoRow(R.drawable.ic_trash, "모으는 중에도 화면 오른쪽 [멈추기]로 멈출 수 있고, 권한과 모은 자료는 언제든 끄고 지울 수 있어요.")
         }
     }

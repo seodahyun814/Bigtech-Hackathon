@@ -29,7 +29,7 @@ def _plan(payload):
 def test_readiness_counts_and_missing_account():
     plan = _plan(SAMPLE)
     assert (plan["ready_count"], plan["input_total"]) == (5, 6)
-    assert plan["headline"] == "신고에 필요한 정보 6개 중 5개 확인 · 남은 정보: 상대방 수취 계좌번호"
+    assert plan["headline"] == "신고에 필요한 정보 6개 중 5개 확인. 남은 정보: 상대방 수취 계좌번호"
     status = {i["id"]: i["status"] for i in plan["readiness"]}
     assert status["account"] == "missing"
     assert status["transfer_receipt"] == status["id_card"] == "prepare"

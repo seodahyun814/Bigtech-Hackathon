@@ -63,14 +63,14 @@ USED_GOODS_RULES: list[tuple[str, re.Pattern[str], str]] = [
         "\"{q}\" 내용이 있습니다. 상대방이 보낸 결제 링크는 가짜 결제 페이지일 수 있으니 주소를 보관하세요.",
     ),
     (
-        "카드·개인 금융정보 입력 요구",
+        "카드, 개인 금융정보 입력 요구",
         re.compile(r"(?:카드|계좌|인증|OTP|보안)\s*(?:정보|번호|비밀번호)[을를만]?\s*(?:만\s*)?(?:입력|적어|보내|알려)"),
-        "\"{q}\"처럼 카드·금융 정보를 입력하게 했습니다. 가짜 결제 페이지로 카드 정보를 빼가는 수법일 수 있으니, 이미 입력했다면 카드사에 바로 정지를 요청하세요.",
+        "\"{q}\"처럼 카드나 금융 정보를 입력하게 했습니다. 가짜 결제 페이지로 카드 정보를 빼가는 수법일 수 있으니, 이미 입력했다면 카드사에 바로 정지를 요청하세요.",
     ),
     (
         "추가 송금 요구",
         re.compile(r"수수료|추가\s*(?:입금|송금)|다시\s*(?:입금|송금)|재입금|보증금"),
-        "\"{q}\"라며 추가 송금을 요구했습니다. 수수료·재입금 요구는 피해를 키우는 전형적인 수법입니다.",
+        "\"{q}\"라며 추가 송금을 요구했습니다. 수수료나 재입금 요구는 피해를 키우는 전형적인 수법입니다.",
     ),
     (
         "물품 미발송",
@@ -129,7 +129,7 @@ def rule_missing(req: AnalyzeRequest, info: ExtractedInformation) -> list[str]:
     if req.amount is None:
         missing.append("거래 금액")
     if not req.counterparty_info:
-        missing.append("상대방 정보(계정명·연락처)")
+        missing.append("상대방 정보(계정명, 연락처)")
     card, bank = action_plan.payment_kind(req, info)
     if bank and not info.account_number and info.transaction_method in (None, "계좌이체"):
         missing.append("상대방 계좌번호(은행명 포함)")
@@ -148,11 +148,11 @@ def rule_missing(req: AnalyzeRequest, info: ExtractedInformation) -> list[str]:
 def rule_evidence(info: ExtractedInformation, text: str) -> list[str]:
     items = list(BASE_EVIDENCE)
     if info.account_number or info.contact:
-        items.append("상대방 계좌번호·연락처 기록")
+        items.append("상대방 계좌번호와 연락처 기록")
     if re.search(r"https?://|링크", text):
         items.append("상대방이 보낸 링크 주소와 접속 화면 캡처")
     if action_plan.CARD_PHISHING.search(text):
-        items.append("카드사 앱의 승인·결제 내역 캡처")
+        items.append("카드사 앱의 승인 내역과 결제 내역 캡처")
     return items
 
 

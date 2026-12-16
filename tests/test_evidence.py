@@ -218,3 +218,14 @@ def test_llm_failure_falls_back_to_rule_based(monkeypatch):
     assert body["extraction_mode"] == "rule_based"
     assert body["draft"]["amount"] == 450000
     assert any("AI 정리를 일시적으로" in w for w in body["warnings"])
+
+
+def test_screen_text_drops_app_buttons():
+    """당근 프로필 화면에 함께 읽힌 버튼 이름·구분점은 신고 자료에 넣지 않는다."""
+    m = manifest()
+    m["items"][1]["screen_text"] = ["미용실머핀왕자", "·", "매너온도", "36.5°C", "위로 이동", "프로필", "공유하기", "판매물품 1"]
+    chat = post(m).json()["draft"]["chat_history"]
+    screen = chat.split("=== 당근 화면 ===")[1]
+    assert "미용실머핀왕자" in screen and "36.5°C" in screen and "판매물품 1" in screen
+    for junk in ("위로 이동", "공유하기", "\n·\n", "\n프로필"):
+        assert junk not in screen

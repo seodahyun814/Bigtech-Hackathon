@@ -109,7 +109,7 @@ export function mountActionPlan(main, plan) {
     lanes.append(lane);
   }
   body.append(sub2, lanes);
-  body.append(el('p', 'disclaimer ap-foot', '공식 안내(경찰청·국가법령정보센터)를 근거로 정리한 순서입니다. 실제 신고와 신청은 각 기관에서 직접 진행해 주세요.'));
+  body.append(el('p', 'disclaimer ap-foot', '공식 안내(경찰청, 국가법령정보센터)를 근거로 정리한 순서입니다. 실제 신고와 신청은 각 기관에서 직접 진행해 주세요.'));
 
   card.append(body);
   main.prepend(card);
